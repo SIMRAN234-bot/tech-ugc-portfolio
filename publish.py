@@ -88,7 +88,7 @@ def build_public() -> None:
     data_json_str = json.dumps(static_data, ensure_ascii=False, indent=2)
     (PUBLIC_DIR / "data.json").write_text(data_json_str, encoding="utf-8")
 
-    # Build read-only public/index.html with baked static data
+    # Build read-only public/index.html with baked static data BEFORE main script runs!
     html = PORTFOLIO_SRC.read_text(encoding="utf-8")
     # Safe inline JSON embedding (prevents </script> injection)
     safe_inline_json = json.dumps(static_data, ensure_ascii=False).replace("</", "<\\/")
@@ -98,9 +98,9 @@ def build_public() -> None:
         f"  window.__PORTFOLIO_DATA__ = {safe_inline_json};\n"
         f"</script>\n"
     )
-    marker = "</body>"
+    marker = "</head>"
     if marker not in html:
-        raise SystemExit("Could not find </body> in portfolio.html")
+        raise SystemExit("Could not find </head> in portfolio.html")
     static_html = html.replace(marker, boot_flag + marker, 1)
     # Remove any direct link to local /studio.html inside static output
     static_html = static_html.replace('href="/studio.html"', 'href="#"')

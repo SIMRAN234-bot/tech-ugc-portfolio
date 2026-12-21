@@ -2054,8 +2054,12 @@ void main(){
       document.getElementById("footerLine").textContent = `© ${state.year} ${state.brandName}${state.brandSuffix} · ${state.footerTagline} · ${state.creatorHandle}`;
       const fCopy = document.getElementById("footerCopyHandleBtn");
       if (fCopy) {
-        fCopy.textContent = `📋 Copy ${state.creatorHandle}`;
-        fCopy.onclick = () => copyToClipboard(state.creatorHandle, fCopy);
+        const handleVal = String(state.creatorHandle || "").trim();
+        fCopy.classList.toggle("hidden", !handleVal);
+        if (handleVal) {
+          fCopy.textContent = `📋 Copy ${handleVal}`;
+          fCopy.onclick = () => copyToClipboard(handleVal, fCopy);
+        }
       }
       document.getElementById("ownerEntryBtn").textContent = isOwner ? "🔒 Owner Studio" : "🔒 Owner Login";
       document.getElementById("ownerEntryBtn").classList.toggle("hidden", Boolean(window.__STATIC_PUBLISH__));
