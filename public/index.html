@@ -915,20 +915,23 @@
     let isSaving = false;
     let savePending = false;
     let saveWaiters = [];
+    let lastSaveOk = false;
 
     async function flushSaveToServer() {
       clearTimeout(saveTimer);
       if (!serverOnline) {
         try { localStorage.setItem(DATA_KEY, JSON.stringify(state)); } catch {}
         setSyncLabel("Saved locally (server offline)", "#b45309");
-        return;
+        lastSaveOk = false;
+        return false;
       }
-      if (!isOwner || !ownerToken) return;
+      if (!isOwner || !ownerToken) return false;
       if (isSaving) {
         savePending = true;
         return new Promise((res) => saveWaiters.push(res));
       }
       isSaving = true;
+      lastSaveOk = false;
       setSyncLabel("Saving to server...", "#575560");
       try {
         do {
@@ -944,9 +947,14 @@
             isOwner = false; ownerToken = ""; sessionStorage.removeItem(TOKEN_KEY);
             render(); closeDrawer(); openLogin();
             showToast("Session expired — please sign in again.");
+            lastSaveOk = false;
             break;
           }
-          if (!res.ok) throw new Error("save failed");
+          if (!res.ok) {
+            let errMsg = `Save failed (HTTP ${res.status})`;
+            try { const ej = await res.json(); if (ej && ej.error) errMsg = ej.error; } catch {}
+            throw new Error(errMsg);
+          }
           const out = await res.json();
           if (out && out.mode === "github") {
             setSyncLabel(`Saved to GitHub (${out.revision}) ✓ · live in ~20s`, "#047857");
@@ -955,16 +963,21 @@
           } else {
             setSyncLabel("Saved to DB ✓ · visible in every browser", "#047857");
           }
-          lastPublishedVersion = await fetchServerVersion();
+          lastSaveOk = true;
+          if (!window.__CLOUD_MODE__) lastPublishedVersion = await fetchServerVersion();
           if (liveChannel) liveChannel.postMessage({ type: "portfolio-updated" });
         } while (savePending && isOwner && ownerToken);
-      } catch {
-        setSyncLabel("Save failed — click Save Now to retry", "#d2042d");
+      } catch (err) {
+        lastSaveOk = false;
+        const msg = String(err?.message || "Save failed — click Save Now to retry");
+        setSyncLabel(msg, "#d2042d");
+        showToast(msg);
       } finally {
         isSaving = false;
         const waiters = saveWaiters.splice(0);
-        waiters.forEach((fn) => fn());
+        waiters.forEach((fn) => fn(lastSaveOk));
       }
+      return lastSaveOk;
     }
 
     function saveData(immediate = false) {
@@ -1579,7 +1592,7 @@ void main(){
       container.innerHTML = "";
       if (vUrl) {
         const vid = document.createElement("video"); vid.src = vUrl; if (pUrl) vid.poster = pUrl;
-        vid.playsInline = true; vid.loop = true;
+        vid.playsInline = true; vid.loop = true; vid.preload = "metadata";
         if (playingId === item.id) vid.play().catch(() => {});
         container.appendChild(vid);
         const btn = document.createElement("button"); btn.type = "button";
@@ -2111,8 +2124,14 @@ void main(){
     document.getElementById("manageReelsBtn").onclick = () => openDrawer("reels");
     document.getElementById("closeLoginBtn").onclick = closeLogin;
     document.getElementById("closeDrawerBtn").onclick = () => { flushSaveToServer(); closeDrawer(); };
-    document.getElementById("saveNowBtn").onclick = async () => { await flushSaveToServer(); showToast("All changes saved to server!"); };
-    document.getElementById("doneDrawerBtn").onclick = async () => { await flushSaveToServer(); closeDrawer(); showToast("All changes saved to server!"); };
+    document.getElementById("saveNowBtn").onclick = async () => {
+      const ok = await flushSaveToServer();
+      if (ok) showToast(window.__CLOUD_MODE__ ? "Saved to GitHub! Live for viewers in ~20s." : "All changes saved to server!");
+    };
+    document.getElementById("doneDrawerBtn").onclick = async () => {
+      const ok = await flushSaveToServer();
+      if (ok) { closeDrawer(); showToast(window.__CLOUD_MODE__ ? "Saved to GitHub! Live for viewers in ~20s." : "All changes saved to server!"); }
+    };
     window.addEventListener("pagehide", () => { if (isOwner && ownerToken) flushSaveToServer(); });
     document.getElementById("lockBtn").onclick = async () => {
       await flushSaveToServer();
@@ -2209,13 +2228,27 @@ void main(){
           upBtn.textContent = "Upload"; upBtn.disabled = false;
         }
       };
-      const urlIn = document.createElement("input"); urlIn.type = "text"; urlIn.value = (slot.url && !slot.url.startsWith("data:")) ? slot.url : ""; urlIn.placeholder = "Or paste direct URL";
-      urlIn.oninput = () => { onUpdate({ url: urlIn.value, fileKey: "", fileName: "" }); saveData(); render(); };
+      const urlIn = document.createElement("input"); urlIn.type = "text"; urlIn.value = (slot.url && !slot.url.startsWith("data:")) ? slot.url : ""; urlIn.placeholder = "Paste direct https://res.cloudinary.com/... URL";
+      const warnEl = document.createElement("div"); warnEl.style.cssText = "font-size:11px;color:#d2042d;margin-top:3px;font-weight:700;display:none;";
+      const checkUrlWarn = (u) => {
+        if (u && /console\.cloudinary\.com/i.test(u)) {
+          warnEl.textContent = "That's a Cloudinary dashboard page link — copy the direct https://res.cloudinary.com/...mp4 URL instead.";
+          warnEl.style.display = "block";
+        } else {
+          warnEl.style.display = "none";
+        }
+      };
+      checkUrlWarn(urlIn.value);
+      urlIn.oninput = () => {
+        const clean = urlIn.value.trim();
+        checkUrlWarn(clean);
+        onUpdate({ url: clean, fileKey: "", fileName: "" }); saveData(); render();
+      };
       const clr = document.createElement("button"); clr.type = "button"; clr.textContent = "Delete";
       clr.className = "del-btn"; clr.style.padding = "7px 10px";
       clr.onclick = async () => { await deleteSlotMedia(slot); onUpdate({ url: "", fileKey: "", fileName: "" }); saveData(true); render(); renderDrawer(); showToast("Removed from server"); };
       row.append(fi, upBtn, urlIn, clr);
-      box.append(lbl, row);
+      box.append(lbl, row, warnEl);
       if (slot.url && slot.url.startsWith("/uploads/")) {
         const ok = document.createElement("div"); ok.style.cssText = "font-size:11px;color:#047857;margin-top:3px;font-weight:600;";
         ok.textContent = "Saved on server: " + (slot.fileName || slot.url);

@@ -312,11 +312,13 @@
       previewFrame.contentWindow.postMessage({ type: "portfolio-scroll", selector: sel }, window.location.origin);
     }
 
+    let lastSaveOk = false;
+
     async function flushSave() {
       clearTimeout(saveTimer);
-      if (!token || !state) return;
+      if (!token || !state) return false;
       if (isSaving) { savePending = true; return new Promise(r => saveWaiters.push(r)); }
-      isSaving = true; setStatus("Saving...", "saving");
+      isSaving = true; lastSaveOk = false; setStatus("Saving...", "saving");
       try {
         do {
           savePending = false;
@@ -329,21 +331,30 @@
           });
           if (res.status === 401) {
             token = ""; sessionStorage.removeItem(TOKEN_KEY);
-            showGate(); toast("Session expired — please sign in."); break;
+            showGate(); toast("Session expired — please sign in."); lastSaveOk = false; break;
           }
-          if (!res.ok) throw new Error();
+          if (!res.ok) {
+            let errMsg = `Save failed (HTTP ${res.status})`;
+            try { const ej = await res.json(); if (ej && ej.error) errMsg = ej.error; } catch {}
+            throw new Error(errMsg);
+          }
           const out = await res.json();
           if (out && out.mode === "github") setStatus(`Saved to GitHub (${out.revision}) ✓ · live ~20s`, "");
           else if (out && out.revision) setStatus(`Saved to DB · Rev #${out.revision} ✓`, "");
           else setStatus("Saved to DB ✓", "");
+          lastSaveOk = true;
           notifyViewers();
         } while (savePending && token);
-      } catch {
-        setStatus("Save failed — retry", "err");
+      } catch (err) {
+        lastSaveOk = false;
+        const msg = String(err?.message || "Save failed — retry");
+        setStatus(msg, "err");
+        toast(msg);
       } finally {
         isSaving = false;
-        saveWaiters.splice(0).forEach(fn => fn());
+        saveWaiters.splice(0).forEach(fn => fn(lastSaveOk));
       }
+      return lastSaveOk;
     }
 
     function changed(immediate = false) {
@@ -424,7 +435,10 @@
       }
     };
 
-    document.getElementById("saveBtn").onclick = async () => { await flushSave(); toast("All changes saved to server!"); };
+    document.getElementById("saveBtn").onclick = async () => {
+      const ok = await flushSave();
+      if (ok) toast("Saved! Live for viewers in ~20s.");
+    };
     document.getElementById("logoutBtn").onclick = async () => {
       await flushSave();
       await fetch("/api/logout", { method: "POST", headers: authHeaders() }).catch(() => {});
@@ -492,14 +506,24 @@
         } catch (err) { alert(err.message); }
         finally { up.textContent = "Upload"; up.disabled = false; }
       };
-      const urlIn = document.createElement("input"); urlIn.type = "text"; urlIn.value = (media && media.url) || ""; urlIn.placeholder = "Or paste URL";
-      urlIn.oninput = () => { onUpdate({ url: urlIn.value, fileKey: "", fileName: "" }); changed(); };
+      const urlIn = document.createElement("input"); urlIn.type = "text"; urlIn.value = (media && media.url) || ""; urlIn.placeholder = "Paste direct https://res.cloudinary.com/... URL";
+      const warnEl = document.createElement("div"); warnEl.style.cssText = "font-size:10.5px;color:#d2042d;font-weight:700;display:none;";
+      const checkWarn = (u) => {
+        if (u && /console\.cloudinary\.com/i.test(u)) {
+          warnEl.textContent = "Use the direct https://res.cloudinary.com/...mp4 URL, not the dashboard page link.";
+          warnEl.style.display = "block";
+        } else {
+          warnEl.style.display = "none";
+        }
+      };
+      checkWarn(urlIn.value);
+      urlIn.oninput = () => { const clean = urlIn.value.trim(); checkWarn(clean); onUpdate({ url: clean, fileKey: "", fileName: "" }); changed(); };
       const del = document.createElement("button"); del.type = "button"; del.className = "btn-del"; del.textContent = "×";
       del.onclick = async () => {
         if (media && String(media.url || "").startsWith("/uploads/")) await deleteServerFile(media.url);
         onUpdate({ url: "", fileKey: "", fileName: "" }); await changed(true); renderInspector();
       };
-      row.append(fi, up, urlIn, del); d.append(l, row); return d;
+      row.append(fi, up, urlIn, del); d.append(l, row, warnEl); return d;
     }
 
     function defaultBlock(type) {

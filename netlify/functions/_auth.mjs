@@ -78,7 +78,8 @@ export function verifyTokenFromRequest(request) {
 
 export function githubConfig() {
   const token = getEnv("GITHUB_TOKEN");
-  const repo = getEnv("GITHUB_REPO") || "SIMRAN234-bot/tech-ugc-portfolio";
+  let repo = getEnv("GITHUB_REPO") || "SIMRAN234-bot/tech-ugc-portfolio";
+  repo = repo.replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/^\/+|\/+$/g, "");
   const branch = getEnv("GITHUB_BRANCH") || "main";
   return { token, repo, branch };
 }
