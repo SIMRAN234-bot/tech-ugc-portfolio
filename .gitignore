@@ -1,0 +1,31 @@
+# Private runtime data, SQLite database, password hashes, and session tokens
+/data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+auth.json
+sessions.json
+
+# Large local uploaded videos & images (keep folder via .gitkeep)
+/uploads/*
+!/uploads/.gitkeep
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables & secrets
+.env
+.env.*
+
+# Node / Vite build artifacts
+node_modules/
+dist/
+.vite/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,123 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 240 8% 5%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 8% 5%;
+    --primary: 348 96% 42%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 51 100% 86%;
+    --secondary-foreground: 240 8% 5%;
+    --muted: 48 100% 96%;
+    --muted-foreground: 250 5% 36%;
+    --accent: 51 100% 86%;
+    --accent-foreground: 240 8% 5%;
+    --border: 240 8% 10%;
+    --input: 240 8% 12%;
+    --ring: 348 96% 42%;
+    --radius: 1rem;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background: #000000;
+    color: #ffffff;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background: #000000;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  section[id] {
+    scroll-margin-top: 76px;
+  }
+}
+
+/* Marquee */
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 28s linear infinite;
+}
+
+.marquee-wrap:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Subtle glass shatter shard style */
+.shatter-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+  perspective: 1100px;
+}
+
+.shatter-shard {
+  position: fixed;
+  inset: 0;
+  will-change: transform, opacity;
+  transform-style: preserve-3d;
+  backface-visibility: visible;
+  pointer-events: none;
+}
+
+.shatter-crack-svg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.crack-line {
+  stroke: rgba(255, 255, 255, 0.92);
+  stroke-linecap: round;
+  fill: none;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.85));
+}
+
+/* Smooth reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .marquee-track {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Hide scrollbars inside horizontal modals cleanly */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Owner wavy underline */
+.wavy-cherry {
+  text-decoration: underline wavy #d2042d;
+  text-decoration-thickness: 2.5px;
+  text-underline-offset: 8px;
+}
