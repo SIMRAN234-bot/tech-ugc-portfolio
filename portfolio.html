@@ -2140,7 +2140,12 @@ void main(){
           return;
         }
         if (!res.ok) {
-          document.getElementById("loginErr").textContent = "Incorrect owner passcode.";
+          let errMsg = res.status === 401 ? "Incorrect owner passcode." : `Login failed (HTTP ${res.status}).`;
+          try {
+            const ej = await res.json();
+            if (ej && ej.error) errMsg = ej.error;
+          } catch {}
+          document.getElementById("loginErr").textContent = errMsg;
           return;
         }
         const data = await res.json();

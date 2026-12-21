@@ -13,11 +13,21 @@ export function jsonRes(status, body) {
   });
 }
 
+function getEnv(name) {
+  try {
+    if (typeof Netlify !== "undefined" && Netlify?.env?.get) {
+      const v = Netlify.env.get(name);
+      if (v !== undefined && v !== null && v !== "") return String(v).trim();
+    }
+  } catch {}
+  return String(process.env[name] || "").trim();
+}
+
 function getSecret() {
-  const s = process.env.SESSION_SECRET || "";
+  const s = getEnv("SESSION_SECRET");
   if (s.length >= 16) return s;
   // Derive safely only if OWNER_PASSCODE is set and SESSION_SECRET wasn't provided yet
-  const pw = process.env.OWNER_PASSCODE || "";
+  const pw = getEnv("OWNER_PASSCODE");
   if (!pw) return "";
   return crypto.createHash("sha256").update(`ugc-hmac-v1:${pw}`).digest("hex");
 }
@@ -27,7 +37,7 @@ function sha256Buf(str) {
 }
 
 export function verifyPasscode(candidate) {
-  const expected = process.env.OWNER_PASSCODE || "";
+  const expected = getEnv("OWNER_PASSCODE");
   if (!expected) return { configured: false, ok: false };
   const a = sha256Buf(candidate);
   const b = sha256Buf(expected);
@@ -67,9 +77,9 @@ export function verifyTokenFromRequest(request) {
 }
 
 export function githubConfig() {
-  const token = process.env.GITHUB_TOKEN || "";
-  const repo = process.env.GITHUB_REPO || "SIMRAN234-bot/tech-ugc-portfolio";
-  const branch = process.env.GITHUB_BRANCH || "main";
+  const token = getEnv("GITHUB_TOKEN");
+  const repo = getEnv("GITHUB_REPO") || "SIMRAN234-bot/tech-ugc-portfolio";
+  const branch = getEnv("GITHUB_BRANCH") || "main";
   return { token, repo, branch };
 }
 

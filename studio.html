@@ -385,17 +385,43 @@
       setTimeout(pushPreview, 400);
     }
 
+    async function loadPortfolioState() {
+      try {
+        const pr = await fetch("/api/portfolio?t=" + Date.now(), { cache: "no-store" });
+        if (pr.ok) {
+          const pj = await pr.json();
+          if (pj && typeof pj === "object" && !pj.error) return pj;
+        }
+      } catch {}
+      try {
+        const dr = await fetch("./data.json?t=" + Date.now(), { cache: "no-store" });
+        if (dr.ok) return await dr.json();
+      } catch {}
+      throw new Error("Could not load portfolio data.");
+    }
+
     document.getElementById("loginForm").onsubmit = async (e) => {
       e.preventDefault();
       const pw = document.getElementById("passIn").value;
-      const res = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ passcode: pw }) });
-      if (res.status === 429) { document.getElementById("loginErr").textContent = "Too many failed attempts. Try again in a few minutes."; return; }
-      if (!res.ok) { document.getElementById("loginErr").textContent = "Incorrect owner passcode."; return; }
-      const d = await res.json();
-      token = d.token; sessionStorage.setItem(TOKEN_KEY, token);
-      document.getElementById("passIn").value = ""; document.getElementById("loginErr").textContent = "";
-      state = await (await fetch("/api/portfolio?t=" + Date.now(), { cache: "no-store" })).json();
-      showStudio(); toast("Studio unlocked!");
+      const errEl = document.getElementById("loginErr");
+      errEl.textContent = "";
+      try {
+        const res = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ passcode: pw }) });
+        if (res.status === 429) { errEl.textContent = "Too many failed attempts. Try again in a few minutes."; return; }
+        if (!res.ok) {
+          let msg = res.status === 401 ? "Incorrect owner passcode." : `Login failed (HTTP ${res.status}).`;
+          try { const ej = await res.json(); if (ej && ej.error) msg = ej.error; } catch {}
+          errEl.textContent = msg;
+          return;
+        }
+        const d = await res.json();
+        token = d.token; sessionStorage.setItem(TOKEN_KEY, token);
+        document.getElementById("passIn").value = ""; errEl.textContent = "";
+        state = await loadPortfolioState();
+        showStudio(); toast("Studio unlocked!");
+      } catch (err) {
+        errEl.textContent = String(err?.message || "Cannot reach server.");
+      }
     };
 
     document.getElementById("saveBtn").onclick = async () => { await flushSave(); toast("All changes saved to server!"); };
@@ -1183,7 +1209,7 @@
           const sr = await fetch("/api/session", { headers: authHeaders(), cache: "no-store" });
           const sj = await sr.json();
           if (sj.authenticated) {
-            state = await (await fetch("/api/portfolio?t=" + Date.now(), { cache: "no-store" })).json();
+            state = await loadPortfolioState();
             showStudio(); return;
           }
         } catch {}
