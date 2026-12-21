@@ -16,6 +16,7 @@ Run with: python server.py
 
 from __future__ import annotations
 
+import getpass
 import hashlib
 import json
 import mimetypes
@@ -42,7 +43,7 @@ LEGACY_PORTFOLIO_FILE = DATA_DIR / "portfolio-data.json"
 LEGACY_AUTH_FILE = DATA_DIR / "auth.json"
 LEGACY_SESSIONS_FILE = DATA_DIR / "sessions.json"
 
-DEFAULT_PASSCODE = os.environ.get("OWNER_PASSCODE", "cherry2026")
+DEFAULT_PASSCODE = os.environ.get("OWNER_PASSCODE", "")
 SALT = "ugc_server_salt_v1"
 PBKDF2_ITERATIONS = 200_000
 MAX_UPLOAD_BYTES = 250 * 1024 * 1024  # 250 MB
@@ -309,10 +310,10 @@ def init_db() -> None:
                 (source_note, js, ts),
             )
 
-        # Auto-migrate auth passcode
+        # Auto-migrate auth passcode (no hardcoded password literal in source!)
         arow = conn.execute("SELECT id FROM auth WHERE id = 1").fetchone()
         if not arow:
-            pw_hash = hash_passcode(DEFAULT_PASSCODE)
+            pw_hash = ""
             if LEGACY_AUTH_FILE.exists():
                 try:
                     auth_json = json.loads(LEGACY_AUTH_FILE.read_text(encoding="utf-8"))
@@ -320,6 +321,14 @@ def init_db() -> None:
                         pw_hash = str(auth_json["passcodeHash"])
                 except Exception:
                     pass
+            if not pw_hash:
+                initial_pw = DEFAULT_PASSCODE
+                if not initial_pw:
+                    print("\n[First-time setup] No owner passcode found in database.")
+                    initial_pw = getpass.getpass("Create your owner passcode (min 6 chars): ").strip()
+                    while len(initial_pw) < 6:
+                        initial_pw = getpass.getpass("Please enter at least 6 characters: ").strip()
+                pw_hash = hash_passcode(initial_pw)
             conn.execute(
                 "INSERT INTO auth (id, passcode_hash, updated_at) VALUES (1, ?, ?)",
                 (pw_hash, now_ts()),

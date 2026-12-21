@@ -850,6 +850,20 @@
     }
 
     async function fetchServerPortfolio() {
+      // Static Netlify published mode — instant read-only load, zero backend calls
+      if (window.__STATIC_PUBLISH__) {
+        serverOnline = false;
+        isOwner = false;
+        if (window.__PORTFOLIO_DATA__) {
+          state = { ...structuredClone(DEFAULT_DATA), ...window.__PORTFOLIO_DATA__ };
+          return;
+        }
+        try {
+          const res = await fetch("./data.json", { cache: "no-store" });
+          if (res.ok) state = { ...structuredClone(DEFAULT_DATA), ...(await res.json()) };
+        } catch {}
+        return;
+      }
       try {
         const res = await fetch("/api/portfolio?t=" + Date.now(), { cache: "no-store" });
         if (!res.ok) throw new Error("not ok");
@@ -2044,7 +2058,8 @@ void main(){
         fCopy.onclick = () => copyToClipboard(state.creatorHandle, fCopy);
       }
       document.getElementById("ownerEntryBtn").textContent = isOwner ? "🔒 Owner Studio" : "🔒 Owner Login";
-      document.getElementById("ownerFab").classList.toggle("hidden", !isOwner);
+      document.getElementById("ownerEntryBtn").classList.toggle("hidden", Boolean(window.__STATIC_PUBLISH__));
+      document.getElementById("ownerFab").classList.toggle("hidden", !isOwner || Boolean(window.__STATIC_PUBLISH__));
 
       renderCustomSections();
     }
@@ -2117,6 +2132,7 @@ void main(){
     };
 
     window.addEventListener("keydown", (e) => {
+      if (window.__STATIC_PUBLISH__) return;
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "e") {
         e.preventDefault();
         isOwner ? openDrawer("sphere") : openLogin();
@@ -2917,7 +2933,7 @@ void main(){
     });
 
     async function syncIfViewerChanged() {
-      if (isPreviewIframe || isOwner || !serverOnline || document.hidden) return;
+      if (window.__STATIC_PUBLISH__ || isPreviewIframe || isOwner || !serverOnline || document.hidden) return;
       const v = await fetchServerVersion();
       if (v && lastPublishedVersion && v !== lastPublishedVersion) {
         await fetchServerPortfolio();
