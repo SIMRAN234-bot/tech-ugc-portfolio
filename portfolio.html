@@ -850,7 +850,24 @@
     }
 
     async function fetchServerPortfolio() {
-      // Static Netlify published mode — instant read-only load, zero backend calls
+      // Cloud mode (Netlify Functions + GitHub auto-commit) — always load fresh ./data.json
+      if (window.__CLOUD_MODE__) {
+        serverOnline = true;
+        try {
+          const res = await fetch("./data.json?t=" + Date.now(), { cache: "no-store" });
+          if (res.ok) state = { ...structuredClone(DEFAULT_DATA), ...(await res.json()) };
+        } catch {}
+        if (ownerToken) {
+          try {
+            const sr = await fetch("/api/session", { headers: authHeaders(), cache: "no-store" });
+            const sj = await sr.json();
+            isOwner = Boolean(sj.authenticated);
+            if (!isOwner) { ownerToken = ""; sessionStorage.removeItem(TOKEN_KEY); }
+          } catch { isOwner = false; }
+        }
+        return;
+      }
+      // Static read-only mode (fallback)
       if (window.__STATIC_PUBLISH__) {
         serverOnline = false;
         isOwner = false;
@@ -928,7 +945,9 @@
           }
           if (!res.ok) throw new Error("save failed");
           const out = await res.json();
-          if (out && out.revision) {
+          if (out && out.mode === "github") {
+            setSyncLabel(`Saved to GitHub (${out.revision}) ✓ · live in ~20s`, "#047857");
+          } else if (out && out.revision) {
             setSyncLabel(`Saved to DB (Rev #${out.revision}) ✓ · owner only`, "#047857");
           } else {
             setSyncLabel("Saved to DB ✓ · visible in every browser", "#047857");

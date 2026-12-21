@@ -1,0 +1,1196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tech UGC Studio — Full Visual Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cherry: #d2042d;
+      --cherry-dark: #9e0222;
+      --butter: #fff4b8;
+      --cream: #fffbeb;
+      --ink: #0b0b0d;
+      --muted: #52525b;
+      --line: #e4e4e7;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; overflow: hidden;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      background: #141418; color: #0b0b0d;
+    }
+    button, input, select, textarea { font-family: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+    .hidden { display: none !important; }
+
+    /* Login Gate */
+    .gate {
+      position: fixed; inset: 0; z-index: 200;
+      display: flex; align-items: center; justify-content: center;
+      background: #000; padding: 20px;
+    }
+    .gate-card {
+      width: 100%; max-width: 420px; border-radius: 28px;
+      border: 2px solid var(--butter); background: #111115; color: #fff;
+      padding: 30px; box-shadow: 0 30px 70px rgba(0,0,0,0.65);
+    }
+    .gate-card h1 {
+      margin: 14px 0 6px; font-family: "Instrument Serif", Georgia, serif;
+      font-size: 38px; font-weight: 400;
+    }
+    .gate-card p { margin: 0; font-size: 13px; color: rgba(255,255,255,0.68); line-height: 1.55; }
+    .gate-input {
+      width: 100%; margin-top: 18px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.22); background: #000;
+      color: #fff; padding: 12px 14px; font-size: 14px;
+    }
+    .gate-input:focus { outline: none; border-color: var(--butter); }
+
+    /* Studio Shell */
+    .studio { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+    .topbar {
+      height: 58px; flex-shrink: 0; display: flex; align-items: center;
+      justify-content: space-between; gap: 12px; padding: 0 18px;
+      background: #000; color: #fff; border-bottom: 1px solid rgba(255,244,184,0.22);
+    }
+    .tb-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .tb-logo { font-weight: 800; font-size: 16px; letter-spacing: -0.02em; white-space: nowrap; }
+    .tb-logo span { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; font-size: 21px; color: #ff2a54; }
+    .status-pill {
+      font-size: 11px; font-weight: 700; padding: 4px 11px; border-radius: 999px;
+      background: rgba(16,185,129,0.16); color: #6ee7b7; border: 1px solid rgba(110,231,183,0.3);
+      white-space: nowrap;
+    }
+    .status-pill.saving { background: rgba(255,244,184,0.14); color: var(--butter); border-color: rgba(255,244,184,0.3); }
+    .status-pill.err { background: rgba(210,4,45,0.24); color: #fda4af; border-color: rgba(253,164,175,0.4); }
+    .tb-center { display: flex; gap: 4px; background: #18181f; padding: 4px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); }
+    .dev-btn {
+      border: none; background: transparent; color: rgba(255,255,255,0.65);
+      font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 999px;
+    }
+    .dev-btn.active { background: var(--butter); color: #000; }
+    .tb-right { display: flex; align-items: center; gap: 8px; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 6px; border: none;
+      border-radius: 999px; background: var(--cherry); color: #fff;
+      font-size: 12px; font-weight: 800; padding: 8px 15px;
+    }
+    .btn-primary:hover { background: var(--cherry-dark); }
+    .btn-butter {
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 1.5px solid #000; border-radius: 999px; background: var(--butter);
+      color: #000; font-size: 12px; font-weight: 800; padding: 7px 14px;
+    }
+    .btn-butter:hover { background: #fff; }
+    .btn-ghost {
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 1px solid rgba(255,255,255,0.26); border-radius: 999px;
+      background: transparent; color: #fff; font-size: 12px; font-weight: 700; padding: 7px 13px;
+    }
+    .btn-ghost:hover { border-color: var(--butter); color: var(--butter); }
+    .btn-del {
+      border: none; border-radius: 8px; background: #fde4e8; color: var(--cherry);
+      font-size: 11px; font-weight: 800; padding: 5px 10px;
+    }
+    .btn-del:hover { background: var(--cherry); color: #fff; }
+
+    /* Main 3-Column Layout */
+    .workspace { flex: 1; display: grid; grid-template-columns: 190px 440px 1fr; min-height: 0; overflow: hidden; }
+
+    /* Sidebar Nav */
+    .sidebar {
+      background: #0d0d11; border-right: 1px solid rgba(255,255,255,0.1);
+      padding: 14px 10px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
+    }
+    .nav-btn {
+      width: 100%; text-align: left; border: 1px solid transparent;
+      background: transparent; color: rgba(255,255,255,0.72);
+      padding: 10px 12px; border-radius: 12px; font-size: 12.5px; font-weight: 700;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.06); color: #fff; }
+    .nav-btn.active { background: var(--butter); color: #000; border-color: #000; }
+
+    /* Inspector Panel */
+    .inspector {
+      background: #ffffff; color: #0b0b0d; border-right: 2px solid #000;
+      display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+    }
+    .insp-head {
+      padding: 14px 18px; background: var(--butter); border-bottom: 2px solid #000;
+      flex-shrink: 0;
+    }
+    .insp-head h2 { margin: 0; font-family: "Instrument Serif", Georgia, serif; font-size: 26px; font-weight: 400; line-height: 1; color: #000; }
+    .insp-head p { margin: 4px 0 0; font-size: 11.5px; color: var(--muted); }
+    .insp-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+    /* Controls */
+    .card {
+      border: 1.5px solid #e4e4e7; border-radius: 16px; background: var(--cream);
+      padding: 12px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .card.strong { background: #fff; border: 2px solid #000; }
+    .fld label {
+      display: block; font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted); margin-bottom: 4px;
+    }
+    .fld input[type="text"], .fld input[type="number"], .fld input[type="password"], .fld select, .fld textarea {
+      width: 100%; border-radius: 9px; border: 1px solid #d4d4d8; background: #fff;
+      color: #0b0b0d; padding: 8px 10px; font-size: 12.5px;
+    }
+    .fld input[type="color"] { width: 100%; height: 36px; border-radius: 9px; border: 1px solid #d4d4d8; padding: 2px; background: #fff; cursor: pointer; }
+    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .comp-btn {
+      border: 1.5px solid #000; background: var(--butter); color: #000;
+      border-radius: 999px; padding: 5px 11px; font-size: 11px; font-weight: 800;
+    }
+    .comp-btn:hover { background: var(--cherry); color: #fff; border-color: var(--cherry); }
+    .mini-btn {
+      border: 1px solid rgba(0,0,0,0.22); background: #fff; color: #000;
+      border-radius: 6px; padding: 3px 7px; font-size: 11px; font-weight: 800;
+    }
+    .mini-btn:hover { background: var(--butter); }
+    .thumb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .thumb {
+      position: relative; aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden;
+      border: 1px solid #d4d4d8; background: #141418; display: flex; align-items: center;
+      justify-content: center; flex-direction: column; color: #fff; font-size: 10px;
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb-actions {
+      position: absolute; inset: auto 4px 4px 4px; display: flex; gap: 4px; justify-content: center;
+    }
+
+    /* Live Preview Stage */
+    .preview-stage {
+      background: #1b1b22; display: flex; align-items: center; justify-content: center;
+      padding: 16px; overflow: auto; position: relative;
+    }
+    .preview-frame {
+      width: 100%; height: 100%; border: 2px solid rgba(255,244,184,0.28);
+      border-radius: 14px; background: #000; box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+      transition: width 0.25s ease;
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 300;
+      background: #000; color: var(--butter); border: 2px solid var(--butter);
+      border-radius: 999px; padding: 9px 20px; font-size: 12.5px; font-weight: 800;
+      box-shadow: 0 14px 32px rgba(0,0,0,0.45);
+    }
+
+    @media (max-width: 1080px) {
+      .workspace { grid-template-columns: 160px 1fr; }
+      .preview-stage { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Auth Gate -->
+  <div class="gate" id="gate">
+    <div class="gate-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="display:inline-flex;width:44px;height:44px;border-radius:14px;background:var(--cherry);align-items:center;justify-content:center;font-size:20px;">🚀</span>
+        <a href="./index.html" style="font-size:12px;color:var(--butter);font-weight:700;">← Back to Site</a>
+      </div>
+      <h1>Full-Page Studio</h1>
+      <p>Your private visual builder for custom sections, fonts, colors, shapes, media uploads, videos, PDFs, and every portfolio setting. Enter your owner passcode to unlock.</p>
+      <form id="loginForm">
+        <input type="password" id="passIn" class="gate-input" placeholder="Enter owner passcode" autocomplete="current-password" />
+        <p id="loginErr" style="color:#ff5470;font-size:12px;margin-top:8px;min-height:16px;"></p>
+        <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:12px;margin-top:6px;font-size:14px;">Unlock Visual Studio</button>
+      </form>
+      <p style="margin-top:12px;font-size:11px;color:rgba(255,255,255,0.45);">Authentication is verified strictly on the backend server.</p>
+    </div>
+  </div>
+
+  <!-- Studio App -->
+  <div class="studio hidden" id="studio">
+    <header class="topbar">
+      <div class="tb-left">
+        <div class="tb-logo">TechUGC<span>.studio</span></div>
+        <span class="status-pill" id="saveStatus">Synced to server ✓</span>
+      </div>
+      <div class="tb-center">
+        <button type="button" class="dev-btn active" data-w="100%">Desktop</button>
+        <button type="button" class="dev-btn" data-w="768px">Tablet</button>
+        <button type="button" class="dev-btn" data-w="390px">Mobile</button>
+      </div>
+      <div class="tb-right">
+        <button type="button" class="btn-butter" id="saveBtn">💾 Save Now</button>
+        <a href="./index.html" target="_blank" rel="noreferrer" class="btn-ghost">↗ View Live</a>
+        <button type="button" class="btn-ghost" id="logoutBtn">🔒 Lock</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" id="sidebar"></aside>
+      <section class="inspector">
+        <div class="insp-head">
+          <h2 id="inspTitle">Sections &amp; Builder</h2>
+          <p id="inspDesc">Add custom sections &amp; 12 element types anywhere between existing sections.</p>
+        </div>
+        <div class="insp-body" id="inspBody"></div>
+      </section>
+      <main class="preview-stage">
+        <iframe id="previewFrame" class="preview-frame" src="./index.html?preview=1" title="Live portfolio preview"></iframe>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script>
+    const TOKEN_KEY = "tech_ugc_owner_token_v1";
+    const FONT_OPTIONS = [
+      "Instrument Serif", "Playfair Display", "DM Serif Display", "Fraunces",
+      "Syne", "Space Grotesk", "Bebas Neue", "Plus Jakarta Sans",
+      "Inter", "DM Sans", "Manrope", "Poppins", "Work Sans", "IBM Plex Mono",
+    ];
+    const SLOTS = [
+      ["after-hero", "After Hero"],
+      ["after-liquid", "After Liquid Text"],
+      ["after-about", "After About"],
+      ["after-work", "After Reels"],
+      ["after-services", "After Services"],
+      ["after-process", "After Process"],
+      ["before-contact", "Before Contact"],
+      ["after-contact", "After Contact"],
+    ];
+    const SHAPES = [
+      ["circle", "Circle"], ["square", "Square"], ["pill", "Rounded Pill / Badge"],
+      ["diamond", "Diamond"], ["triangle", "Triangle"], ["star", "Star"], ["divider", "Divider Line"],
+    ];
+    const PALETTES = [
+      ["Cherry & Butter", { primaryColor: "#d2042d", primaryGlow: "#ff2a54", secondaryColor: "#fff4b8", cardSoftColor: "#fffbeb", textColor: "#ffffff", bgColor: "#000000", gridColor: "#ffffff" }],
+      ["Crimson & Gold", { primaryColor: "#b91c1c", primaryGlow: "#fb7185", secondaryColor: "#fde68a", cardSoftColor: "#fefce8", textColor: "#ffffff", bgColor: "#09090b", gridColor: "#fde68a" }],
+      ["Electric Neon", { primaryColor: "#ec4899", primaryGlow: "#f472b6", secondaryColor: "#fef08a", cardSoftColor: "#ffffff", textColor: "#ffffff", bgColor: "#000000", gridColor: "#ffffff" }],
+      ["Midnight Slate", { primaryColor: "#3b82f6", primaryGlow: "#60a5fa", secondaryColor: "#e2e8f0", cardSoftColor: "#f8fafc", textColor: "#ffffff", bgColor: "#0f172a", gridColor: "#64748b" }],
+      ["Emerald Tech", { primaryColor: "#10b981", primaryGlow: "#34d399", secondaryColor: "#fef08a", cardSoftColor: "#f0fdf4", textColor: "#ffffff", bgColor: "#04110c", gridColor: "#34d399" }],
+      ["Classic Mono", { primaryColor: "#ffffff", primaryGlow: "#ffffff", secondaryColor: "#fff4b8", cardSoftColor: "#f4f4f5", textColor: "#ffffff", bgColor: "#000000", gridColor: "#a1a1aa" }],
+    ];
+    const VIEWS = [
+      ["builder", "➕ Sections & Builder", "Add custom sections & 12 element types anywhere between existing sections."],
+      ["theme", "🎨 Design & Theme", "Colors, palette presets, Google Fonts, bold/italic, shapes & grid."],
+      ["media", "🎬 Reels & Sphere", "Upload Globe Sphere photos, Reel videos, covers & portrait."],
+      ["content", "📝 Content & Copy", "Edit Brand, Hero, Stats, Liquid Text, About, Services, Process & Contact."],
+      ["library", "📁 Media Library", "Manage every uploaded file tracked in the database."],
+      ["database", "🗄️ Database", "Owner-only SQLite status, saved revisions & 1-click restore."],
+      ["share", "🔐 Share & Security", "Viewer/Owner/Studio links, passcode, JSON backup & reset."],
+    ];
+
+    let token = sessionStorage.getItem(TOKEN_KEY) || "";
+    let state = null;
+    let activeView = "builder";
+    let saveTimer = null, isSaving = false, savePending = false, saveWaiters = [];
+    let toastTimer = null;
+    const liveChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("tech_ugc_live_sync") : null;
+    function notifyViewers() { if (liveChannel) liveChannel.postMessage({ type: "portfolio-updated" }); }
+
+    const previewFrame = document.getElementById("previewFrame");
+    const statusEl = document.getElementById("saveStatus");
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.classList.remove("hidden");
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add("hidden"), 2300);
+    }
+    function authHeaders(extra = {}) { return token ? { ...extra, Authorization: "Bearer " + token } : { ...extra }; }
+    function setStatus(txt, cls = "") { statusEl.textContent = txt; statusEl.className = "status-pill " + cls; }
+    function pushPreview() {
+      if (!state || !previewFrame.contentWindow) return;
+      previewFrame.contentWindow.postMessage({ type: "portfolio-preview", state }, window.location.origin);
+    }
+    function scrollPreview(sel) {
+      if (!previewFrame.contentWindow) return;
+      previewFrame.contentWindow.postMessage({ type: "portfolio-scroll", selector: sel }, window.location.origin);
+    }
+
+    async function flushSave() {
+      clearTimeout(saveTimer);
+      if (!token || !state) return;
+      if (isSaving) { savePending = true; return new Promise(r => saveWaiters.push(r)); }
+      isSaving = true; setStatus("Saving...", "saving");
+      try {
+        do {
+          savePending = false;
+          const payload = JSON.stringify(state);
+          const res = await fetch("/api/portfolio", {
+            method: "PUT",
+            headers: authHeaders({ "Content-Type": "application/json" }),
+            body: payload,
+            keepalive: payload.length < 60000,
+          });
+          if (res.status === 401) {
+            token = ""; sessionStorage.removeItem(TOKEN_KEY);
+            showGate(); toast("Session expired — please sign in."); break;
+          }
+          if (!res.ok) throw new Error();
+          const out = await res.json();
+          if (out && out.mode === "github") setStatus(`Saved to GitHub (${out.revision}) ✓ · live ~20s`, "");
+          else if (out && out.revision) setStatus(`Saved to DB · Rev #${out.revision} ✓`, "");
+          else setStatus("Saved to DB ✓", "");
+          notifyViewers();
+        } while (savePending && token);
+      } catch {
+        setStatus("Save failed — retry", "err");
+      } finally {
+        isSaving = false;
+        saveWaiters.splice(0).forEach(fn => fn());
+      }
+    }
+
+    function changed(immediate = false) {
+      pushPreview();
+      if (immediate) return flushSave();
+      setStatus("Saving...", "saving");
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(flushSave, 220);
+    }
+
+    async function uploadFile(file) {
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        headers: authHeaders({ "X-Filename": encodeURIComponent(file.name), "Content-Type": file.type || "application/octet-stream" }),
+        body: file,
+      });
+      if (!res.ok) {
+        let msg = "Upload failed.";
+        try { const j = await res.json(); if (j.error) msg = j.error; } catch {}
+        throw new Error(msg);
+      }
+      return await res.json();
+    }
+
+    async function deleteServerFile(urlOrName) {
+      const name = String(urlOrName || "").replace(/^\/uploads\//, "");
+      if (!name) return;
+      await fetch("/api/upload/" + encodeURIComponent(name), { method: "DELETE", headers: authHeaders() });
+    }
+
+    function showGate() {
+      document.getElementById("gate").classList.remove("hidden");
+      document.getElementById("studio").classList.add("hidden");
+    }
+    function showStudio() {
+      document.getElementById("gate").classList.add("hidden");
+      document.getElementById("studio").classList.remove("hidden");
+      renderSidebar(); renderInspector();
+      setTimeout(pushPreview, 400);
+    }
+
+    document.getElementById("loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const pw = document.getElementById("passIn").value;
+      const res = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ passcode: pw }) });
+      if (res.status === 429) { document.getElementById("loginErr").textContent = "Too many failed attempts. Try again in a few minutes."; return; }
+      if (!res.ok) { document.getElementById("loginErr").textContent = "Incorrect owner passcode."; return; }
+      const d = await res.json();
+      token = d.token; sessionStorage.setItem(TOKEN_KEY, token);
+      document.getElementById("passIn").value = ""; document.getElementById("loginErr").textContent = "";
+      state = await (await fetch("/api/portfolio?t=" + Date.now(), { cache: "no-store" })).json();
+      showStudio(); toast("Studio unlocked!");
+    };
+
+    document.getElementById("saveBtn").onclick = async () => { await flushSave(); toast("All changes saved to server!"); };
+    document.getElementById("logoutBtn").onclick = async () => {
+      await flushSave();
+      await fetch("/api/logout", { method: "POST", headers: authHeaders() }).catch(() => {});
+      token = ""; sessionStorage.removeItem(TOKEN_KEY); showGate();
+    };
+    document.querySelectorAll(".dev-btn").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll(".dev-btn").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        previewFrame.style.width = b.dataset.w;
+      };
+    });
+    previewFrame.addEventListener("load", () => pushPreview());
+
+    function renderSidebar() {
+      const sb = document.getElementById("sidebar"); sb.innerHTML = "";
+      VIEWS.forEach(([id, label]) => {
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.className = "nav-btn" + (activeView === id ? " active" : "");
+        btn.textContent = label;
+        btn.onclick = () => { activeView = id; renderSidebar(); renderInspector(); };
+        sb.appendChild(btn);
+      });
+    }
+
+    function fldText(label, value, onInput, multiline = false) {
+      const d = document.createElement("div"); d.className = "fld";
+      const l = document.createElement("label"); l.textContent = label;
+      const el = document.createElement(multiline ? "textarea" : "input");
+      if (multiline) el.rows = 2; else el.type = "text";
+      el.value = value ?? "";
+      el.oninput = () => { onInput(el.value); changed(); };
+      d.append(l, el); return d;
+    }
+
+    function fldColor(label, value, onInput) {
+      const d = document.createElement("div"); d.className = "fld";
+      d.innerHTML = `<label>${label}</label><input type="color" value="${value || "#000000"}" />`;
+      d.querySelector("input").oninput = e => { onInput(e.target.value); changed(); };
+      return d;
+    }
+
+    function fldSelect(label, options, value, onChange) {
+      const d = document.createElement("div"); d.className = "fld";
+      d.innerHTML = `<label>${label}</label><select>${options.map(([v, t]) => `<option value="${v}" ${String(value) === String(v) ? "selected" : ""}>${t}</option>`).join("")}</select>`;
+      d.querySelector("select").onchange = e => { onChange(e.target.value); changed(); };
+      return d;
+    }
+
+    function fldUpload(label, accept, media, onUpdate) {
+      const d = document.createElement("div"); d.className = "fld";
+      const l = document.createElement("label"); l.textContent = label;
+      const row = document.createElement("div"); row.style.cssText = "display:flex;gap:5px;align-items:center;";
+      const fi = document.createElement("input"); fi.type = "file"; fi.accept = accept; fi.style.display = "none";
+      const up = document.createElement("button"); up.type = "button"; up.className = "mini-btn"; up.textContent = "Upload";
+      up.style.padding = "7px 10px";
+      up.onclick = () => fi.click();
+      fi.onchange = async () => {
+        const f = fi.files[0]; if (!f) return;
+        up.textContent = "..."; up.disabled = true;
+        try {
+          const out = await uploadFile(f);
+          onUpdate({ url: out.url, fileKey: "", fileName: out.fileName });
+          await changed(true); renderInspector(); toast("Uploaded " + out.fileName);
+        } catch (err) { alert(err.message); }
+        finally { up.textContent = "Upload"; up.disabled = false; }
+      };
+      const urlIn = document.createElement("input"); urlIn.type = "text"; urlIn.value = (media && media.url) || ""; urlIn.placeholder = "Or paste URL";
+      urlIn.oninput = () => { onUpdate({ url: urlIn.value, fileKey: "", fileName: "" }); changed(); };
+      const del = document.createElement("button"); del.type = "button"; del.className = "btn-del"; del.textContent = "×";
+      del.onclick = async () => {
+        if (media && String(media.url || "").startsWith("/uploads/")) await deleteServerFile(media.url);
+        onUpdate({ url: "", fileKey: "", fileName: "" }); await changed(true); renderInspector();
+      };
+      row.append(fi, up, urlIn, del); d.append(l, row); return d;
+    }
+
+    function defaultBlock(type) {
+      const id = "blk-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+      const tf = (state.theme && state.theme.displayFont) || "Instrument Serif";
+      const bf = (state.theme && state.theme.bodyFont) || "Plus Jakarta Sans";
+      if (type === "text") return { id, type, text: "New Bold / Italic Headline", font: tf, size: 34, color: "#ffffff", bold: true, italic: false, underline: false, align: "left" };
+      if (type === "number") return { id, type, value: "50K+", label: "Monthly Views", font: tf, size: 68, color: "#fff4b8", bold: true, italic: false, align: "center" };
+      if (type === "image") return { id, type, media: { url: "", fileKey: "", fileName: "" }, caption: "", width: 100, shape: "rounded", borderColor: "#fff4b8", borderWidth: 2, align: "center" };
+      if (type === "video") return { id, type, media: { url: "", fileKey: "", fileName: "" }, poster: { url: "", fileKey: "", fileName: "" }, aspect: "16/9", controls: true, caption: "", align: "center" };
+      if (type === "file") return { id, type, label: "Download Media Kit (PDF)", media: { url: "", fileKey: "", fileName: "" }, bgColor: "#fff4b8", color: "#000000", borderColor: "#000000", radius: 999, bold: true, italic: false, align: "center" };
+      if (type === "shape") return { id, type, shape: "pill", text: "NEW", bgColor: "#d2042d", color: "#ffffff", borderColor: "#fff4b8", size: 84, rotate: 0, opacity: 100, bold: true, italic: false, align: "center" };
+      if (type === "button") return { id, type, mode: "copy", label: "Copy Email", value: "hello@yourbrand.ugc", bgColor: "#d2042d", color: "#ffffff", borderColor: "#fff4b8", radius: 999, bold: true, italic: false, align: "center" };
+      if (type === "card") return {
+        id, type,
+        title: "Highlight Box",
+        subtitle: "Add a crisp subtitle here",
+        text: "Add rates, packages, or details here.",
+        titleFont: tf, titleSize: 30, titleColor: "#d2042d", titleStyle: "simple", titleUnderline: false, titleHighlight: false, titleHighlightColor: "#fff4b8",
+        subtitleFont: bf, subtitleSize: 15, subtitleColor: "#52525b", subtitleStyle: "italic", subtitleUnderline: false, subtitleHighlight: false, subtitleHighlightColor: "#fde4e8",
+        bodyFont: bf, bodySize: 14, color: "#000000", bodyStyle: "simple", bodyUnderline: false, bodyHighlight: false, bodyHighlightColor: "#fff4b8",
+        bgColor: "#fffbeb", borderColor: "#fff4b8", radius: 22, padding: 24, align: "left",
+        subLayout: "cols-2", subBoxes: [],
+      };
+      if (type === "faq") return { id, type, question: "What is your turnaround time?", answer: "Most UGC projects deliver within 5–7 business days.", bgColor: "#111116", borderColor: "#fff4b8", titleColor: "#fff4b8", color: "#ffffff", radius: 18, bold: true, italic: false };
+      if (type === "testimonial") return { id, type, quote: "Crisp hooks and effortless communication — our best-performing ad this quarter.", author: "Alex Rivera", role: "Head of Growth", media: { url: "", fileKey: "", fileName: "" }, bgColor: "#ffffff", borderColor: "#d2042d", color: "#000000", radius: 22, bold: false, italic: true };
+      if (type === "list") return { id, type, text: "Fast 5-day delivery\n9:16 4K vertical exports\nPaid usage & raw clips available", marker: "✦", markerColor: "#fff4b8", font: bf, size: 16, color: "#ffffff", bold: false, italic: false };
+      return { id, type: "spacer", size: 48 };
+    }
+
+    async function renderInspector() {
+      const meta = VIEWS.find(v => v[0] === activeView);
+      document.getElementById("inspTitle").textContent = meta[1];
+      document.getElementById("inspDesc").textContent = meta[2];
+      const body = document.getElementById("inspBody"); body.innerHTML = "";
+      if (!state.theme) state.theme = { primaryColor: "#d2042d", primaryGlow: "#ff2a54", secondaryColor: "#fff4b8", cardSoftColor: "#fffbeb", textColor: "#ffffff", bgColor: "#000000", displayFont: "Instrument Serif", bodyFont: "Plus Jakarta Sans", headingBold: false, headingItalic: false, bodyBold: false, cardRadius: 24, buttonRadius: 999, borderWidth: 2, showGrid: true, gridColor: "#ffffff", fontScale: 100 };
+      if (!Array.isArray(state.customSections)) state.customSections = [];
+
+      if (activeView === "builder") {
+        const addCard = document.createElement("div"); addCard.className = "card strong";
+        addCard.innerHTML = `<strong style="font-size:13px;">Create a New Custom Section</strong><div style="font-size:11.5px;color:var(--muted);">Place it in between ANY existing section and mix-and-match 12 components inside.</div>`;
+        const row = document.createElement("div"); row.style.cssText = "display:flex;gap:6px;";
+        const sel = document.createElement("select");
+        sel.style.cssText = "flex:1;padding:8px 10px;border-radius:10px;border:1px solid #d4d4d8;font-size:12px;font-weight:700;";
+        sel.innerHTML = SLOTS.map(([id, l]) => `<option value="${id}">${l}</option>`).join("");
+        const addBtn = document.createElement("button"); addBtn.type = "button"; addBtn.className = "btn-primary"; addBtn.textContent = "+ Add Section";
+        addBtn.onclick = () => {
+          state.customSections.push({ id: "cs-" + Date.now(), placement: sel.value, title: "New Section", subtitle: "", layout: "cols-2", bgColor: "transparent", padding: "normal", blocks: [] });
+          changed(true); renderInspector(); toast("Section created!");
+          scrollPreview("#slot-" + sel.value);
+        };
+        row.append(sel, addBtn); addCard.appendChild(row); body.appendChild(addCard);
+
+        if (state.customSections.length === 0) {
+          const empty = document.createElement("div"); empty.className = "card";
+          empty.style.cssText += "text-align:center;padding:28px 16px;color:var(--muted);font-size:12.5px;";
+          empty.textContent = "No custom sections yet. Pick a slot above and click + Add Section to start building!";
+          body.appendChild(empty);
+        }
+
+        state.customSections.forEach((sec, sIdx) => {
+          const sc = document.createElement("div"); sc.className = "card strong";
+          const hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:6px;";
+          hd.innerHTML = `<strong style="font-size:12px;color:var(--cherry);">SECTION ${sIdx + 1}: ${sec.title || "Untitled"}</strong>`;
+          const act = document.createElement("div"); act.style.cssText = "display:flex;gap:4px;";
+          const dup = document.createElement("button"); dup.type = "button"; dup.className = "mini-btn"; dup.textContent = "Duplicate";
+          dup.onclick = () => { const c = structuredClone(sec); c.id = "cs-" + Date.now(); state.customSections.splice(sIdx + 1, 0, c); changed(true); renderInspector(); };
+          const del = document.createElement("button"); del.type = "button"; del.className = "btn-del"; del.textContent = "Delete";
+          del.onclick = () => { state.customSections.splice(sIdx, 1); changed(true); renderInspector(); toast("Section deleted"); };
+          act.append(dup, del); hd.appendChild(act); sc.appendChild(hd);
+
+          const mkPartStyler = (headingLabel, obj, cfg, multiline = false) => {
+            const box = document.createElement("div");
+            box.style.cssText = "padding:9px;border-radius:10px;border:1px solid #e4e4e7;background:#fafafa;display:flex;flex-direction:column;gap:7px;";
+            const titleEl = document.createElement("div");
+            titleEl.style.cssText = "font-size:10.5px;font-weight:800;color:#d2042d;text-transform:uppercase;letter-spacing:0.06em;";
+            titleEl.textContent = headingLabel;
+            box.appendChild(titleEl);
+            box.appendChild(fldText("Text", obj[cfg.textKey] || "", v => obj[cfg.textKey] = v, multiline));
+            const row1 = document.createElement("div"); row1.className = "g3";
+            row1.append(
+              fldSelect("Font", FONT_OPTIONS.map(f => [f, f]), obj[cfg.fontKey] || cfg.defaultFont, v => obj[cfg.fontKey] = v),
+              fldText("Size px", obj[cfg.sizeKey] || cfg.defaultSize, v => obj[cfg.sizeKey] = Number(v) || cfg.defaultSize),
+              fldColor("Text Color", obj[cfg.colorKey] || cfg.defaultColor, v => obj[cfg.colorKey] = v),
+            );
+            const hlRow = document.createElement("div"); hlRow.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
+            const hlChk = document.createElement("label"); hlChk.style.cssText = "display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;";
+            hlChk.innerHTML = `<input type="checkbox" ${obj[cfg.hlKey] ? "checked" : ""} />Highlight`;
+            hlChk.querySelector("input").onchange = e => { obj[cfg.hlKey] = e.target.checked; changed(); };
+            const hlCol = document.createElement("input"); hlCol.type = "color"; hlCol.value = obj[cfg.hlColorKey] || "#fff4b8";
+            hlCol.style.cssText = "width:34px;height:26px;padding:1px;border-radius:6px;border:1px solid #d4d4d8;cursor:pointer;";
+            hlCol.title = "Highlight Background Color";
+            hlCol.oninput = e => { obj[cfg.hlColorKey] = e.target.value; changed(); };
+            const uChk = document.createElement("label"); uChk.style.cssText = "display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;";
+            uChk.innerHTML = `<input type="checkbox" ${obj[cfg.ulKey] ? "checked" : ""} />Underline`;
+            uChk.querySelector("input").onchange = e => { obj[cfg.ulKey] = e.target.checked; changed(); };
+            hlRow.append(hlChk, hlCol, uChk);
+
+            const mRow = document.createElement("div"); mRow.style.cssText = "display:flex;gap:4px;flex-wrap:wrap;";
+            const curM = obj[cfg.styleKey] || "simple";
+            [["simple", "Simple"], ["bold", "Bold"], ["italic", "Italic"], ["bold-italic", "B+I"]].forEach(([mode, txt]) => {
+              const btn = document.createElement("button"); btn.type = "button"; btn.textContent = txt;
+              const active = curM === mode;
+              btn.style.cssText = `padding:4px 9px;border-radius:7px;font-size:10.5px;border:1.5px solid ${active ? "#000" : "#d4d4d8"};background:${active ? "#000" : "#fff"};color:${active ? "#fff4b8" : "#0b0b0d"};`
+                + `font-weight:${mode === "bold" || mode === "bold-italic" ? "800" : "500"};font-style:${mode === "italic" || mode === "bold-italic" ? "italic" : "normal"};`;
+              btn.onclick = () => {
+                obj[cfg.styleKey] = mode;
+                if (cfg.onStyle) cfg.onStyle(mode);
+                mRow.querySelectorAll("button").forEach((x, idx) => {
+                  const isSel = ["simple", "bold", "italic", "bold-italic"][idx] === mode;
+                  x.style.borderColor = isSel ? "#000" : "#d4d4d8";
+                  x.style.background = isSel ? "#000" : "#fff";
+                  x.style.color = isSel ? "#fff4b8" : "#0b0b0d";
+                });
+                changed();
+              };
+              mRow.appendChild(btn);
+            });
+            box.append(row1, mRow, hlRow);
+            return box;
+          };
+
+          const r1 = document.createElement("div"); r1.className = "g2";
+          r1.append(
+            fldSelect("Placement", SLOTS, sec.placement, v => sec.placement = v),
+            fldSelect("Layout", [["cols-1", "1 Column"], ["cols-2", "2 Columns"], ["cols-3", "3 Columns"], ["row", "Centered Row"]], sec.layout, v => sec.layout = v),
+          );
+          const r2 = document.createElement("div"); r2.className = "g3";
+          r2.append(
+            fldText("BG (transparent / #hex)", sec.bgColor || "transparent", v => sec.bgColor = v),
+            fldSelect("Padding", [["compact", "Compact"], ["normal", "Normal"], ["spacious", "Spacious"]], sec.padding || "normal", v => sec.padding = v),
+            fldSelect("Header Align", [["left", "Left"], ["center", "Center"], ["right", "Right"]], sec.headAlign || "left", v => sec.headAlign = v),
+          );
+          sc.append(
+            r1, r2,
+            mkPartStyler("Section Title (Color · Font · Highlight · Style)", sec, {
+              textKey: "title", fontKey: "titleFont", sizeKey: "titleSize", colorKey: "titleColor",
+              styleKey: "titleStyle", ulKey: "titleUnderline", hlKey: "titleHighlight", hlColorKey: "titleHighlightColor",
+              defaultFont: state.theme.displayFont || "Instrument Serif", defaultSize: 54, defaultColor: "#ffffff",
+            }),
+            mkPartStyler("Section Subtitle (Color · Font · Highlight · Style)", sec, {
+              textKey: "subtitle", fontKey: "subtitleFont", sizeKey: "subtitleSize", colorKey: "subtitleColor",
+              styleKey: "subtitleStyle", ulKey: "subtitleUnderline", hlKey: "subtitleHighlight", hlColorKey: "subtitleHighlightColor",
+              defaultFont: state.theme.bodyFont || "Plus Jakarta Sans", defaultSize: 16, defaultColor: "#d4d4d8",
+            }, true),
+          );
+
+          (sec.blocks || []).forEach((b, bIdx) => {
+            const bc = document.createElement("div"); bc.className = "card";
+            const bh = document.createElement("div"); bh.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+            bh.innerHTML = `<strong style="font-size:11px;text-transform:uppercase;">${b.type} #${bIdx + 1}</strong>`;
+            const br = document.createElement("div"); br.style.cssText = "display:flex;gap:3px;";
+            const mk = (t, fn) => { const x = document.createElement("button"); x.type = "button"; x.className = "mini-btn"; x.textContent = t; x.onclick = fn; return x; };
+            br.append(
+              mk("↑", () => { if (bIdx === 0) return; [sec.blocks[bIdx - 1], sec.blocks[bIdx]] = [sec.blocks[bIdx], sec.blocks[bIdx - 1]]; changed(true); renderInspector(); }),
+              mk("↓", () => { if (bIdx >= sec.blocks.length - 1) return; [sec.blocks[bIdx + 1], sec.blocks[bIdx]] = [sec.blocks[bIdx], sec.blocks[bIdx + 1]]; changed(true); renderInspector(); }),
+              mk("×", () => { sec.blocks.splice(bIdx, 1); changed(true); renderInspector(); }),
+            );
+            bh.appendChild(br); bc.appendChild(bh);
+
+            const fmtRow = () => {
+              const r = document.createElement("div"); r.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;";
+              const chk = (lbl, key) => {
+                const l = document.createElement("label"); l.style.cssText = "display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;";
+                l.innerHTML = `<input type="checkbox" ${b[key] ? "checked" : ""} />${lbl}`;
+                l.querySelector("input").onchange = e => { b[key] = e.target.checked; changed(); };
+                return l;
+              };
+              r.append(chk("Bold", "bold"), chk("Italic", "italic"));
+              if (b.type === "text") r.append(chk("Underline", "underline"));
+              const al = document.createElement("select"); al.style.cssText = "font-size:11px;padding:3px 6px;border-radius:6px;border:1px solid #d4d4d8;";
+              al.innerHTML = `<option value="left" ${b.align === "left" ? "selected" : ""}>Left</option><option value="center" ${b.align === "center" ? "selected" : ""}>Center</option><option value="right" ${b.align === "right" ? "selected" : ""}>Right</option>`;
+              al.onchange = e => { b.align = e.target.value; changed(); };
+              r.appendChild(al); return r;
+            };
+
+            const mkStyleMode = (label, currentMode, onPick) => {
+              const w = document.createElement("div"); w.className = "fld";
+              const l = document.createElement("label"); l.textContent = label;
+              const row = document.createElement("div"); row.style.cssText = "display:flex;gap:4px;flex-wrap:wrap;";
+              [["simple", "Simple"], ["bold", "Bold"], ["italic", "Italic"], ["bold-italic", "B+I"]].forEach(([mode, txt]) => {
+                const btn = document.createElement("button"); btn.type = "button"; btn.textContent = txt;
+                const active = (currentMode || "simple") === mode;
+                btn.style.cssText = `padding:5px 9px;border-radius:8px;font-size:11px;border:1.5px solid ${active ? "#000" : "#d4d4d8"};background:${active ? "#000" : "#fff"};color:${active ? "#fff4b8" : "#0b0b0d"};`
+                  + `font-weight:${mode === "bold" || mode === "bold-italic" ? "800" : "500"};font-style:${mode === "italic" || mode === "bold-italic" ? "italic" : "normal"};`;
+                btn.onclick = () => {
+                  onPick(mode);
+                  row.querySelectorAll("button").forEach((x, idx) => {
+                    const isSel = ["simple", "bold", "italic", "bold-italic"][idx] === mode;
+                    x.style.borderColor = isSel ? "#000" : "#d4d4d8";
+                    x.style.background = isSel ? "#000" : "#fff";
+                    x.style.color = isSel ? "#fff4b8" : "#0b0b0d";
+                  });
+                  changed();
+                };
+                row.appendChild(btn);
+              });
+              w.append(l, row); return w;
+            };
+
+            if (b.type === "text") {
+              const curMode = b.bold && b.italic ? "bold-italic" : b.bold ? "bold" : b.italic ? "italic" : "simple";
+              const st = document.createElement("div"); st.className = "g3";
+              st.append(fldSelect("Font", FONT_OPTIONS.map(f => [f, f]), b.font, v => b.font = v), fldText("Size px", b.size || 32, v => b.size = Number(v) || 24), fldColor("Color", b.color || "#ffffff", v => b.color = v));
+              const alignRow = document.createElement("div"); alignRow.className = "g2";
+              const uLbl = document.createElement("label"); uLbl.style.cssText = "display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding-top:18px;";
+              uLbl.innerHTML = `<input type="checkbox" ${b.underline ? "checked" : ""} />Underline`;
+              uLbl.querySelector("input").onchange = e => { b.underline = e.target.checked; changed(); };
+              alignRow.append(fldSelect("Align", [["left", "Left"], ["center", "Center"], ["right", "Right"]], b.align || "left", v => b.align = v), uLbl);
+              bc.append(
+                fldText("Text", b.text, v => b.text = v, true),
+                st,
+                mkStyleMode("Text Style", curMode, (m) => { b.bold = m === "bold" || m === "bold-italic"; b.italic = m === "italic" || m === "bold-italic"; }),
+                alignRow,
+              );
+            } else if (b.type === "number") {
+              const g = document.createElement("div"); g.className = "g2";
+              g.append(fldText("Number / Stat", b.value, v => b.value = v), fldText("Label", b.label, v => b.label = v));
+              const st = document.createElement("div"); st.className = "g3";
+              st.append(fldSelect("Font", FONT_OPTIONS.map(f => [f, f]), b.font, v => b.font = v), fldText("Size px", b.size || 68, v => b.size = Number(v) || 64), fldColor("Color", b.color || "#fff4b8", v => b.color = v));
+              bc.append(g, st, fmtRow());
+            } else if (b.type === "image") {
+              const g = document.createElement("div"); g.className = "g2";
+              g.append(fldSelect("Shape", [["rounded", "Rounded"], ["square", "Square"], ["circle", "Circle"], ["pill", "Pill"], ["diamond", "Diamond"]], b.shape || "rounded", v => b.shape = v), fldText("Width %", b.width || 100, v => b.width = Math.max(20, Math.min(100, Number(v) || 100))));
+              bc.append(fldUpload("Image Upload / URL", "image/*", b.media, v => b.media = v), g, fldText("Caption", b.caption || "", v => b.caption = v));
+            } else if (b.type === "video") {
+              bc.append(fldUpload("Video Upload / URL", "video/*", b.media, v => b.media = v), fldUpload("Poster Image", "image/*", b.poster, v => b.poster = v), fldSelect("Aspect", [["16/9", "16:9"], ["9/16", "9:16"], ["1/1", "1:1"]], b.aspect || "16/9", v => b.aspect = v), fldText("Caption", b.caption || "", v => b.caption = v));
+            } else if (b.type === "file") {
+              bc.append(fldText("Button Label", b.label, v => b.label = v), fldUpload("Any File (PDF, DOC, PPT, ZIP, Audio)", "*/*", b.media, v => b.media = v), fmtRow());
+            } else if (b.type === "shape") {
+              const g1 = document.createElement("div"); g1.className = "g2";
+              g1.append(fldSelect("Shape", SHAPES, b.shape || "pill", v => b.shape = v), fldText("Size px", b.size || 84, v => b.size = Number(v) || 84));
+              const g2 = document.createElement("div"); g2.className = "g3";
+              g2.append(fldColor("Fill", b.bgColor || "#d2042d", v => b.bgColor = v), fldColor("Border", b.borderColor || "#fff4b8", v => b.borderColor = v), fldText("Rotate°", b.rotate || 0, v => b.rotate = Number(v) || 0));
+              bc.append(g1, g2, fldText("Text Inside (optional)", b.text || "", v => b.text = v), fmtRow());
+            } else if (b.type === "button") {
+              const g = document.createElement("div"); g.className = "g2";
+              g.append(fldColor("BG", b.bgColor || "#d2042d", v => b.bgColor = v), fldColor("Text", b.color || "#ffffff", v => b.color = v));
+              bc.append(fldSelect("Action", [["copy", "One-Click Copy Email / Handle"], ["link", "Open Link URL"]], b.mode || "copy", v => b.mode = v), fldText("Button Label", b.label, v => b.label = v), fldText("Email / Handle / URL", b.value, v => b.value = v), g, fmtRow());
+            } else if (b.type === "card") {
+              if (!Array.isArray(b.subBoxes)) b.subBoxes = [];
+              const cRow = document.createElement("div"); cRow.className = "g3";
+              cRow.append(
+                fldColor("Card BG", b.bgColor || "#fffbeb", v => b.bgColor = v),
+                fldColor("Border", b.borderColor || "#fff4b8", v => b.borderColor = v),
+                fldText("Radius px", b.radius ?? 22, v => b.radius = Number(v) || 0),
+              );
+              const cRow2 = document.createElement("div"); cRow2.className = "g2";
+              cRow2.append(
+                fldText("Padding px", b.padding ?? 24, v => b.padding = Number(v) || 16),
+                fldSelect("Align", [["left", "Left"], ["center", "Center"], ["right", "Right"]], b.align || "left", v => b.align = v),
+              );
+
+              bc.append(
+                mkPartStyler("Card Title (Color · Font · Highlight · Style)", b, {
+                  textKey: "title", fontKey: "titleFont", sizeKey: "titleSize", colorKey: "titleColor",
+                  styleKey: "titleStyle", ulKey: "titleUnderline", hlKey: "titleHighlight", hlColorKey: "titleHighlightColor",
+                  defaultFont: state.theme.displayFont || "Instrument Serif", defaultSize: 30, defaultColor: "#d2042d",
+                  onStyle: m => { b.bold = m === "bold" || m === "bold-italic"; b.italic = m === "italic" || m === "bold-italic"; },
+                }),
+                mkPartStyler("Card Subtitle (Color · Font · Highlight · Style)", b, {
+                  textKey: "subtitle", fontKey: "subtitleFont", sizeKey: "subtitleSize", colorKey: "subtitleColor",
+                  styleKey: "subtitleStyle", ulKey: "subtitleUnderline", hlKey: "subtitleHighlight", hlColorKey: "subtitleHighlightColor",
+                  defaultFont: state.theme.bodyFont || "Plus Jakarta Sans", defaultSize: 15, defaultColor: "#52525b",
+                }),
+                mkPartStyler("Card Content (Color · Font · Highlight · Style)", b, {
+                  textKey: "text", fontKey: "bodyFont", sizeKey: "bodySize", colorKey: "color",
+                  styleKey: "bodyStyle", ulKey: "bodyUnderline", hlKey: "bodyHighlight", hlColorKey: "bodyHighlightColor",
+                  defaultFont: state.theme.bodyFont || "Plus Jakarta Sans", defaultSize: 14, defaultColor: "#000000",
+                }, true),
+                cRow,
+                cRow2,
+              );
+
+              // Nested inner boxes manager inside this card!
+              const subWrap = document.createElement("div");
+              subWrap.style.cssText = "margin-top:6px;padding:10px;border-radius:12px;border:1.5px dashed #d2042d;background:#fff;display:flex;flex-direction:column;gap:8px;";
+              const sh = document.createElement("div"); sh.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;";
+              sh.innerHTML = `<strong style="font-size:11.5px;color:#d2042d;">INNER BOXES INSIDE CARD (${b.subBoxes.length})</strong>`;
+              const addSb = document.createElement("button"); addSb.type = "button"; addSb.className = "comp-btn"; addSb.textContent = "+ Add Box Inside Card";
+              addSb.onclick = () => {
+                b.subBoxes.push({
+                  id: "sb-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
+                  title: "Box Title",
+                  subtitle: "Optional subtitle",
+                  text: "Add details inside this box.",
+                  titleFont: state.theme.displayFont || "Instrument Serif", titleSize: 18, titleColor: "#d2042d", titleStyle: "simple", titleUnderline: false, titleHighlight: false, titleHighlightColor: "#fff4b8",
+                  subtitleFont: state.theme.bodyFont || "Plus Jakarta Sans", subtitleSize: 12, subtitleColor: "#52525b", subtitleStyle: "italic", subtitleUnderline: false, subtitleHighlight: false, subtitleHighlightColor: "#fde4e8",
+                  bodyFont: state.theme.bodyFont || "Plus Jakarta Sans", bodySize: 13, color: "#000000", bodyStyle: "simple", bodyUnderline: false, bodyHighlight: false, bodyHighlightColor: "#fff4b8",
+                  bgColor: "#ffffff", borderColor: "#000000", radius: 14, padding: 14, align: "left",
+                });
+                changed(true); renderInspector(); toast("Added box inside card!");
+              };
+              sh.appendChild(addSb);
+              subWrap.appendChild(sh);
+              if (b.subBoxes.length > 0) {
+                subWrap.appendChild(
+                  fldSelect("Inner Boxes Layout", [["cols-1", "Stacked (1 Col)"], ["cols-2", "Side-by-Side (2 Col)"], ["cols-3", "Grid (3 Col)"], ["row", "Inline Row"]], b.subLayout || "cols-2", v => b.subLayout = v)
+                );
+              }
+              b.subBoxes.forEach((sb, sbi) => {
+                const sCard = document.createElement("div"); sCard.className = "card";
+                const sbh = document.createElement("div"); sbh.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+                sbh.innerHTML = `<strong style="font-size:10.5px;">INNER BOX #${sbi + 1}</strong>`;
+                const sbc = document.createElement("div"); sbc.style.cssText = "display:flex;gap:3px;";
+                const mkb = (txt, fn) => { const x = document.createElement("button"); x.type = "button"; x.className = "mini-btn"; x.textContent = txt; x.onclick = fn; return x; };
+                sbc.append(
+                  mkb("↑", () => { if (sbi === 0) return; [b.subBoxes[sbi - 1], b.subBoxes[sbi]] = [b.subBoxes[sbi], b.subBoxes[sbi - 1]]; changed(true); renderInspector(); }),
+                  mkb("↓", () => { if (sbi >= b.subBoxes.length - 1) return; [b.subBoxes[sbi + 1], b.subBoxes[sbi]] = [b.subBoxes[sbi], b.subBoxes[sbi + 1]]; changed(true); renderInspector(); }),
+                  mkb("Dup", () => { const cp = structuredClone(sb); cp.id = "sb-" + Date.now(); b.subBoxes.splice(sbi + 1, 0, cp); changed(true); renderInspector(); }),
+                  mkb("×", () => { b.subBoxes.splice(sbi, 1); changed(true); renderInspector(); }),
+                );
+                sbh.appendChild(sbc);
+                const sgBox = document.createElement("div"); sgBox.className = "g3";
+                sgBox.append(
+                  fldColor("Box BG", sb.bgColor || "#ffffff", v => sb.bgColor = v),
+                  fldColor("Border", sb.borderColor || "#000000", v => sb.borderColor = v),
+                  fldText("Radius px", sb.radius ?? 14, v => sb.radius = Number(v) || 0),
+                );
+                sCard.append(
+                  sbh,
+                  mkPartStyler("Inner Box Title", sb, {
+                    textKey: "title", fontKey: "titleFont", sizeKey: "titleSize", colorKey: "titleColor",
+                    styleKey: "titleStyle", ulKey: "titleUnderline", hlKey: "titleHighlight", hlColorKey: "titleHighlightColor",
+                    defaultFont: sb.font || state.theme.displayFont || "Instrument Serif", defaultSize: 18, defaultColor: "#d2042d",
+                  }),
+                  mkPartStyler("Inner Box Subtitle", sb, {
+                    textKey: "subtitle", fontKey: "subtitleFont", sizeKey: "subtitleSize", colorKey: "subtitleColor",
+                    styleKey: "subtitleStyle", ulKey: "subtitleUnderline", hlKey: "subtitleHighlight", hlColorKey: "subtitleHighlightColor",
+                    defaultFont: sb.font || state.theme.bodyFont || "Plus Jakarta Sans", defaultSize: 12, defaultColor: "#52525b",
+                  }),
+                  mkPartStyler("Inner Box Content", sb, {
+                    textKey: "text", fontKey: "bodyFont", sizeKey: "bodySize", colorKey: "color",
+                    styleKey: "bodyStyle", ulKey: "bodyUnderline", hlKey: "bodyHighlight", hlColorKey: "bodyHighlightColor",
+                    defaultFont: sb.font || state.theme.bodyFont || "Plus Jakarta Sans", defaultSize: 13, defaultColor: "#000000",
+                  }, true),
+                  sgBox,
+                  fldSelect("Align", [["left", "Left"], ["center", "Center"], ["right", "Right"]], sb.align || "left", v => sb.align = v),
+                );
+                subWrap.appendChild(sCard);
+              });
+              bc.appendChild(subWrap);
+            } else if (b.type === "faq") {
+              const g = document.createElement("div"); g.className = "g2";
+              g.append(fldColor("Box BG", b.bgColor || "#111116", v => b.bgColor = v), fldColor("Question Color", b.titleColor || "#fff4b8", v => b.titleColor = v));
+              bc.append(fldText("Question", b.question, v => b.question = v), fldText("Answer", b.answer, v => b.answer = v, true), g, fmtRow());
+            } else if (b.type === "testimonial") {
+              const g = document.createElement("div"); g.className = "g2";
+              g.append(fldText("Author", b.author, v => b.author = v), fldText("Role / Brand", b.role, v => b.role = v));
+              bc.append(fldText("Quote", b.quote, v => b.quote = v, true), g, fldUpload("Avatar Photo (optional)", "image/*", b.media, v => b.media = v), fmtRow());
+            } else if (b.type === "list") {
+              const g = document.createElement("div"); g.className = "g2";
+              g.append(fldText("Bullet Symbol", b.marker || "✦", v => b.marker = v), fldColor("Bullet Color", b.markerColor || "#fff4b8", v => b.markerColor = v));
+              bc.append(fldText("Items (one per line)", b.text || "", v => b.text = v, true), g, fmtRow());
+            } else if (b.type === "spacer") {
+              bc.append(fldText("Height px", b.size || 48, v => b.size = Number(v) || 48));
+            }
+            sc.appendChild(bc);
+          });
+
+          const palette = document.createElement("div"); palette.className = "chip-row";
+          [
+            ["text", "+ Text"], ["number", "+ Number"], ["image", "+ Image"], ["video", "+ Video"],
+            ["file", "+ File/PDF"], ["shape", "+ Shape"], ["button", "+ Copy/Button"], ["card", "+ Card"],
+            ["faq", "+ FAQ"], ["testimonial", "+ Quote"], ["list", "+ Checklist"], ["spacer", "+ Spacer"],
+          ].forEach(([type, lbl]) => {
+            const b = document.createElement("button"); b.type = "button"; b.className = "comp-btn"; b.textContent = lbl;
+            b.onclick = () => { if (!sec.blocks) sec.blocks = []; sec.blocks.push(defaultBlock(type)); changed(true); renderInspector(); toast("Added " + type); };
+            palette.appendChild(b);
+          });
+          sc.appendChild(palette);
+          body.appendChild(sc);
+        });
+      } else if (activeView === "theme") {
+        const t = state.theme;
+        const pCard = document.createElement("div"); pCard.className = "card strong";
+        pCard.innerHTML = `<strong style="font-size:12.5px;">One-Click Color Palettes</strong>`;
+        const pr = document.createElement("div"); pr.className = "chip-row";
+        PALETTES.forEach(([name, vals]) => {
+          const b = document.createElement("button"); b.type = "button"; b.className = "comp-btn"; b.style.background = "#fff"; b.textContent = name;
+          b.onclick = () => { state.theme = { ...t, ...vals }; changed(true); renderInspector(); toast("Applied " + name); };
+          pr.appendChild(b);
+        });
+        pCard.appendChild(pr); body.appendChild(pCard);
+
+        const cCard = document.createElement("div"); cCard.className = "card";
+        const g1 = document.createElement("div"); g1.className = "g2"; g1.append(fldColor("Primary Accent", t.primaryColor, v => t.primaryColor = v), fldColor("Glow / Italic", t.primaryGlow, v => t.primaryGlow = v));
+        const g2 = document.createElement("div"); g2.className = "g2"; g2.append(fldColor("Secondary", t.secondaryColor, v => t.secondaryColor = v), fldColor("Soft Card", t.cardSoftColor, v => t.cardSoftColor = v));
+        const g3 = document.createElement("div"); g3.className = "g2"; g3.append(fldColor("Text Color", t.textColor, v => t.textColor = v), fldColor("Page BG", t.bgColor, v => t.bgColor = v));
+        const g4 = document.createElement("div"); g4.className = "g2"; g4.append(fldColor("Grid Color", t.gridColor, v => t.gridColor = v), fldSelect("Show Grid", [["true", "Visible"], ["false", "Hidden"]], String(t.showGrid !== false), v => t.showGrid = v === "true"));
+        cCard.append(g1, g2, g3, g4); body.appendChild(cCard);
+
+        const fCard = document.createElement("div"); fCard.className = "card";
+        const fg = document.createElement("div"); fg.className = "g2"; fg.append(fldSelect("Display Font", FONT_OPTIONS.map(f => [f, f]), t.displayFont, v => t.displayFont = v), fldSelect("Body Font", FONT_OPTIONS.map(f => [f, f]), t.bodyFont, v => t.bodyFont = v));
+        const tr = document.createElement("div"); tr.className = "chip-row";
+        [["Bold Headings", "headingBold"], ["Italic Headings", "headingItalic"], ["Bold Body", "bodyBold"]].forEach(([lbl, k]) => {
+          const l = document.createElement("label"); l.style.cssText = "display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;border:1px solid #d4d4d8;background:#fff;font-size:11.5px;font-weight:700;";
+          l.innerHTML = `<input type="checkbox" ${t[k] ? "checked" : ""} style="accent-color:#d2042d;" />${lbl}`;
+          l.querySelector("input").onchange = e => { t[k] = e.target.checked; changed(); };
+          tr.appendChild(l);
+        });
+        fCard.append(fg, tr, fldText("Global Font Scale % (85-120)", t.fontScale || 100, v => t.fontScale = Number(v) || 100));
+        body.appendChild(fCard);
+
+        const sCard = document.createElement("div"); sCard.className = "card";
+        const sg = document.createElement("div"); sg.className = "g3";
+        sg.append(fldText("Card Radius px", t.cardRadius ?? 24, v => t.cardRadius = Number(v) || 0), fldText("Border Width px", t.borderWidth ?? 2, v => t.borderWidth = Number(v) || 0), fldSelect("Button Shape", [["999", "Pill"], ["14", "Rounded"], ["4", "Square"]], t.buttonRadius ?? 999, v => t.buttonRadius = Number(v)));
+        sCard.appendChild(sg); body.appendChild(sCard);
+      } else if (activeView === "media") {
+        const spCard = document.createElement("div"); spCard.className = "card strong";
+        spCard.innerHTML = `<strong style="font-size:13px;">Hero 3D Globe Sphere Images (${state.sphereImages.length})</strong>`;
+        const fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/*"; fi.multiple = true; fi.style.display = "none";
+        const up = document.createElement("button"); up.type = "button"; up.className = "btn-primary"; up.textContent = "⬆ Multi-Upload Sphere Photos";
+        up.onclick = () => fi.click();
+        fi.onchange = async () => {
+          const files = Array.from(fi.files || []);
+          for (const f of files) { const o = await uploadFile(f); state.sphereImages.push({ url: o.url, fileKey: "", fileName: o.fileName }); }
+          await changed(true); renderInspector(); toast(`Uploaded ${files.length} image(s)!`);
+        };
+        spCard.append(fi, up);
+        if (state.sphereImages.length > 0) {
+          const g = document.createElement("div"); g.className = "thumb-grid";
+          state.sphereImages.forEach((s, i) => {
+            const th = document.createElement("div"); th.className = "thumb";
+            th.innerHTML = `<img src="${s.url}" alt="" /><div class="thumb-actions"><button type="button" class="btn-del">Delete</button></div>`;
+            th.querySelector("button").onclick = async () => { await deleteServerFile(s.url); state.sphereImages.splice(i, 1); await changed(true); renderInspector(); };
+            g.appendChild(th);
+          });
+          spCard.appendChild(g);
+        }
+        body.appendChild(spCard);
+
+        const abPhoto = document.createElement("div"); abPhoto.className = "card";
+        abPhoto.appendChild(fldUpload("About Creator Portrait", "image/*", state.aboutPhoto, v => state.aboutPhoto = v));
+        body.appendChild(abPhoto);
+
+        const rHead = document.createElement("div"); rHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+        rHead.innerHTML = `<strong style="font-size:13px;color:var(--cherry);">REELS &amp; VIDEOS (${state.reels.length})</strong>`;
+        const addR = document.createElement("button"); addR.type = "button"; addR.className = "btn-primary"; addR.textContent = "+ Add Reel";
+        addR.onclick = () => { state.reels.unshift({ id: "r-" + Date.now(), title: "New Reel", niche: state.filterCategories[1] || "AI Tools", format: "Talking Head", duration: "0:30", video: { url: "", fileKey: "" }, poster: { url: "", fileKey: "" } }); changed(true); renderInspector(); };
+        rHead.appendChild(addR); body.appendChild(rHead);
+
+        state.reels.forEach((r, i) => {
+          const c = document.createElement("div"); c.className = "card";
+          const top = document.createElement("div"); top.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+          top.innerHTML = `<strong style="font-size:12px;">#${i + 1} · ${r.title}</strong>`;
+          const del = document.createElement("button"); del.type = "button"; del.className = "btn-del"; del.textContent = "Delete";
+          del.onclick = async () => { await deleteServerFile(r.video?.url); await deleteServerFile(r.poster?.url); state.reels.splice(i, 1); await changed(true); renderInspector(); };
+          top.appendChild(del);
+          const g = document.createElement("div"); g.className = "g3";
+          g.append(fldText("Category", r.niche, v => r.niche = v), fldText("Format", r.format, v => r.format = v), fldText("Length", r.duration, v => r.duration = v));
+          c.append(top, fldText("Title", r.title, v => r.title = v), g, fldUpload("Video", "video/*", r.video, v => r.video = v), fldUpload("Cover Image", "image/*", r.poster, v => r.poster = v));
+          body.appendChild(c);
+        });
+      } else if (activeView === "content") {
+        const b1 = document.createElement("div"); b1.className = "card";
+        b1.innerHTML = `<strong style="font-size:12.5px;color:var(--cherry);">Brand &amp; Hero</strong>`;
+        b1.append(fldText("Brand Name", state.brandName, v => state.brandName = v), fldText("Suffix", state.brandSuffix, v => state.brandSuffix = v), fldText("Handle", state.creatorHandle, v => state.creatorHandle = v), fldText("Hero Badge", state.heroBadge, v => state.heroBadge = v), fldText("Hero Line 1", state.heroTitleLine1, v => state.heroTitleLine1 = v), fldText("Hero Accent", state.heroTitleAccent, v => state.heroTitleAccent = v), fldText("Hero Line 2", state.heroTitleLine2, v => state.heroTitleLine2 = v), fldText("Hero Subtitle", state.heroSubtitle, v => state.heroSubtitle = v, true));
+        body.appendChild(b1);
+
+        const lCard = document.createElement("div"); lCard.className = "card";
+        lCard.innerHTML = `<strong style="font-size:12.5px;color:var(--cherry);">Liquid Text Band</strong>`;
+        lCard.append(fldText("Word(s)", state.liquidTextWord, v => state.liquidTextWord = v), fldText("Caption", state.liquidTextCaption, v => state.liquidTextCaption = v));
+        const lg = document.createElement("div"); lg.className = "g2"; lg.append(fldColor("Ink Color", state.liquidTextColor, v => state.liquidTextColor = v), fldColor("Accent Tint", state.liquidTextAccent, v => state.liquidTextAccent = v));
+        lCard.appendChild(lg); body.appendChild(lCard);
+
+        const cCard = document.createElement("div"); cCard.className = "card";
+        const ch = document.createElement("div"); ch.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+        ch.innerHTML = `<strong style="font-size:12.5px;color:var(--cherry);">Contact &amp; Copyable Handles</strong>`;
+        const ac = document.createElement("button"); ac.type = "button"; ac.className = "mini-btn"; ac.textContent = "+ Add";
+        ac.onclick = () => { state.contactActions.push({ id: "ct-" + Date.now(), label: "New Link", sublabel: "@handle", url: "https://" }); changed(true); renderInspector(); };
+        ch.appendChild(ac); cCard.appendChild(ch);
+        state.contactActions.forEach((a, i) => {
+          const box = document.createElement("div"); box.className = "card strong";
+          const d = document.createElement("button"); d.type = "button"; d.className = "btn-del"; d.textContent = "Delete"; d.style.alignSelf = "flex-end";
+          d.onclick = () => { state.contactActions.splice(i, 1); changed(true); renderInspector(); };
+          box.append(fldText("Label", a.label, v => a.label = v), fldText("Email / Handle (Copyable!)", a.sublabel, v => a.sublabel = v), fldText("URL", a.url, v => a.url = v), d);
+          cCard.appendChild(box);
+        });
+        body.appendChild(cCard);
+      } else if (activeView === "library") {
+        const upCard = document.createElement("div"); upCard.className = "card strong";
+        upCard.innerHTML = `<strong style="font-size:13px;">Upload Any File to Server</strong><div style="font-size:11.5px;color:var(--muted);">Images, videos, audio, PDFs, media kits, PPT, DOC, ZIP (max 250 MB).</div>`;
+        const fi = document.createElement("input"); fi.type = "file"; fi.multiple = true; fi.style.display = "none";
+        const up = document.createElement("button"); up.type = "button"; up.className = "btn-primary"; up.textContent = "⬆ Upload Files";
+        up.onclick = () => fi.click();
+        fi.onchange = async () => {
+          for (const f of Array.from(fi.files || [])) { try { await uploadFile(f); } catch (e) { alert(e.message); } }
+          renderInspector(); toast("Uploaded to Media Library!");
+        };
+        upCard.append(fi, up); body.appendChild(upCard);
+
+        const res = await fetch("/api/uploads", { headers: authHeaders(), cache: "no-store" });
+        const json = await res.json();
+        const files = json.files || [];
+        if (files.length === 0) {
+          const e = document.createElement("div"); e.className = "card"; e.textContent = "No uploaded files yet."; body.appendChild(e);
+        } else {
+          const g = document.createElement("div"); g.className = "thumb-grid";
+          files.forEach(f => {
+            const isImg = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif", ".bmp"].includes(f.ext);
+            const th = document.createElement("div"); th.className = "thumb";
+            th.innerHTML = isImg ? `<img src="${f.url}" alt="" />` : `<div style="font-size:20px;">📄</div><div style="font-size:9px;padding:0 4px;text-align:center;word-break:break-all;">${f.ext}</div>`;
+            const bar = document.createElement("div"); bar.className = "thumb-actions";
+            const cp = document.createElement("button"); cp.type = "button"; cp.className = "mini-btn"; cp.textContent = "Copy";
+            cp.onclick = () => { navigator.clipboard?.writeText(f.url); toast("Copied " + f.url); };
+            const dl = document.createElement("button"); dl.type = "button"; dl.className = "btn-del"; dl.textContent = "×";
+            dl.onclick = async () => { await deleteServerFile(f.name); renderInspector(); toast("Deleted from disk"); };
+            bar.append(cp, dl); th.appendChild(bar); g.appendChild(th);
+          });
+          body.appendChild(g);
+        }
+      } else if (activeView === "database") {
+        const res = await fetch("/api/db/status", { headers: authHeaders(), cache: "no-store" });
+        if (!res.ok) {
+          const cloudCard = document.createElement("div"); cloudCard.className = "card strong";
+          cloudCard.innerHTML = `<strong style="font-size:13px;color:var(--cherry);">Cloud Database Mode (GitHub Auto-Commit)</strong>
+            <div style="font-size:12px;color:var(--muted);line-height:1.55;">Every time you click Save, your portfolio is automatically committed to <code>public/data.json</code> in your GitHub repository — and Netlify redeploys it live in ~15–20 seconds!</div>
+            <div style="font-size:12px;color:var(--muted);">View every single past change and restore older versions anytime in your <strong>GitHub Commit History</strong>.</div>
+            <a href="https://github.com/SIMRAN234-bot/tech-ugc-portfolio/commits/main" target="_blank" rel="noreferrer" class="btn-primary" style="justify-content:center;">↗ Open GitHub Commit History</a>`;
+          body.appendChild(cloudCard);
+          return;
+        }
+        const db = await res.json();
+        const info = document.createElement("div"); info.className = "card strong";
+        const kb = Math.max(1, Math.round((db.dbSizeBytes || 0) / 1024));
+        const updated = db.updatedAt ? new Date(db.updatedAt * 1000).toLocaleString() : "—";
+        info.innerHTML = `<strong style="font-size:13px;color:var(--cherry);">SQLite Database &amp; Change Log (Owner-Only)</strong>
+          <div style="font-size:12px;color:var(--muted);">Every single change — text, color, font, bold/italic, images, videos, files, or sections — is tracked below with exact Before → After values.</div>
+          <div class="g2" style="margin-top:4px;">
+            <div style="background:#fffbeb;border:1px solid #e4e4e7;border-radius:10px;padding:8px 10px;"><div style="font-size:10px;font-weight:800;color:var(--muted);">CURRENT REVISION</div><div style="font-size:20px;font-weight:800;">#${db.revision}</div></div>
+            <div style="background:#fffbeb;border:1px solid #e4e4e7;border-radius:10px;padding:8px 10px;"><div style="font-size:10px;font-weight:800;color:var(--muted);">LOGGED CHANGES</div><div style="font-size:20px;font-weight:800;">${db.totalChanges || 0}</div></div>
+            <div style="background:#fffbeb;border:1px solid #e4e4e7;border-radius:10px;padding:8px 10px;"><div style="font-size:10px;font-weight:800;color:var(--muted);">DB SIZE</div><div style="font-size:20px;font-weight:800;">${kb} KB</div></div>
+            <div style="background:#fffbeb;border:1px solid #e4e4e7;border-radius:10px;padding:8px 10px;"><div style="font-size:10px;font-weight:800;color:var(--muted);">TRACKED UPLOADS</div><div style="font-size:20px;font-weight:800;">${db.totalUploads}</div></div>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">Engine: <strong>${db.engine}</strong> · File: <code>${db.dbFile}</code> · Updated: <strong>${updated}</strong></div>`;
+        body.appendChild(info);
+
+        // Exact Field-by-Field Change Log with Search & Action Filter
+        const clCard = document.createElement("div"); clCard.className = "card strong";
+        clCard.innerHTML = `<strong style="font-size:12.5px;color:var(--cherry);">EXACT CHANGE LOG (BEFORE → AFTER)</strong>`;
+        const filtRow = document.createElement("div"); filtRow.className = "g2";
+        const searchIn = document.createElement("input");
+        searchIn.type = "text"; searchIn.placeholder = "Search text, color, font, hero...";
+        searchIn.style.cssText = "padding:7px 10px;border-radius:8px;border:1px solid #d4d4d8;font-size:12px;";
+        const actSel = document.createElement("select");
+        actSel.style.cssText = "padding:7px 10px;border-radius:8px;border:1px solid #d4d4d8;font-size:12px;font-weight:700;";
+        actSel.innerHTML = `<option value="all">All Change Types</option><option value="modified">Modified</option><option value="added">Added</option><option value="removed">Removed</option><option value="uploaded">Uploaded</option><option value="security">Security</option>`;
+        filtRow.append(searchIn, actSel);
+        clCard.appendChild(filtRow);
+
+        const listEl = document.createElement("div");
+        listEl.style.cssText = "display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;";
+        clCard.appendChild(listEl);
+        body.appendChild(clCard);
+
+        const allChanges = Array.isArray(db.changes) ? db.changes : [];
+        let filterRev = null;
+
+        const isHex = (v) => /^#[0-9a-fA-F]{3,8}$/.test(String(v || "").trim());
+        const renderValHtml = (val, isOld) => {
+          const s = String(val || "").trim();
+          if (!s) return `<span style="opacity:0.45;font-style:italic;">(empty)</span>`;
+          const escaped = s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+          const swatch = isHex(s) ? `<span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${s};border:1px solid #000;vertical-align:middle;margin-right:4px;"></span>` : "";
+          const style = isOld ? "text-decoration:line-through;color:#71717a;" : "font-weight:700;color:#0b0b0d;";
+          return `${swatch}<span style="${style}word-break:break-word;">${escaped}</span>`;
+        };
+        const badgeStyle = (act) => {
+          if (act === "added") return "background:#dcfce7;color:#166534;";
+          if (act === "removed") return "background:#fde4e8;color:#9e0222;";
+          if (act === "uploaded") return "background:#dbeafe;color:#1e40af;";
+          if (act === "security") return "background:#f3e8ff;color:#6b21a8;";
+          return "background:#fff4b8;color:#000;";
+        };
+
+        const drawChanges = () => {
+          const q = searchIn.value.trim().toLowerCase();
+          const a = actSel.value;
+          const filtered = allChanges.filter(c => {
+            if (filterRev !== null && c.revision !== filterRev) return false;
+            if (a !== "all" && c.action !== a) return false;
+            if (q) {
+              const blob = `${c.fieldLabel} ${c.fieldPath} ${c.oldValue} ${c.newValue} ${c.action}`.toLowerCase();
+              if (!blob.includes(q)) return false;
+            }
+            return true;
+          });
+          listEl.innerHTML = "";
+          if (filterRev !== null) {
+            const pill = document.createElement("div");
+            pill.style.cssText = "display:flex;align-items:center;justify-content:space-between;background:#000;color:#fff4b8;padding:5px 10px;border-radius:8px;font-size:11px;font-weight:700;";
+            pill.innerHTML = `<span>Showing changes from Rev #${filterRev}</span>`;
+            const clr = document.createElement("button"); clr.type = "button"; clr.textContent = "Show All";
+            clr.style.cssText = "border:none;background:#fff4b8;color:#000;border-radius:6px;padding:2px 8px;font-size:10px;font-weight:800;";
+            clr.onclick = () => { filterRev = null; drawChanges(); };
+            pill.appendChild(clr); listEl.appendChild(pill);
+          }
+          if (filtered.length === 0) {
+            const e = document.createElement("div");
+            e.style.cssText = "text-align:center;padding:16px;font-size:12px;color:var(--muted);";
+            e.textContent = allChanges.length === 0 ? "No field changes logged yet — make any edit to see it tracked here!" : "No changes match your filter.";
+            listEl.appendChild(e); return;
+          }
+          filtered.forEach(c => {
+            const dt = c.createdAt ? new Date(c.createdAt * 1000).toLocaleString() : "";
+            const row = document.createElement("div");
+            row.style.cssText = "border:1px solid #e4e4e7;border-radius:11px;background:#fffbeb;padding:9px 10px;font-size:11.5px;";
+            row.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;">
+                  <span style="padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:800;text-transform:uppercase;${badgeStyle(c.action)}">${c.action}</span>
+                  <strong style="font-size:11.5px;">${c.fieldLabel}</strong>
+                </span>
+                <span style="font-size:10px;color:var(--muted);">Rev #${c.revision} · ${dt}</span>
+              </div>
+              <div style="margin-top:5px;line-height:1.45;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                ${renderValHtml(c.oldValue, true)}
+                <span style="color:var(--cherry);font-weight:900;">→</span>
+                ${renderValHtml(c.newValue, false)}
+              </div>`;
+            listEl.appendChild(row);
+          });
+        };
+        searchIn.oninput = drawChanges;
+        actSel.onchange = drawChanges;
+        drawChanges();
+
+        const rh = document.createElement("div");
+        rh.innerHTML = `<strong style="font-size:12px;color:var(--cherry);">SAVED REVISIONS (INSPECT &amp; 1-CLICK RESTORE)</strong>`;
+        body.appendChild(rh);
+        (db.revisions || []).forEach((rev, i) => {
+          const card = document.createElement("div"); card.className = "card";
+          card.style.cssText += "flex-direction:row;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;";
+          const dt = rev.createdAt ? new Date(rev.createdAt * 1000).toLocaleString() : "";
+          const meta = document.createElement("div"); meta.style.cssText = "min-width:0;flex:1;";
+          meta.innerHTML = `<div style="font-size:12.5px;font-weight:800;">Rev #${rev.revision}${i === 0 ? " (Current)" : ""} <span style="font-size:10.5px;font-weight:700;color:var(--muted);">(${rev.changeCount || 0} change${rev.changeCount === 1 ? "" : "s"})</span></div>
+            <div style="font-size:11px;color:var(--muted);word-break:break-word;">${rev.summary} · ${dt}</div>`;
+          const btns = document.createElement("div"); btns.style.cssText = "display:flex;gap:5px;";
+          if (rev.changeCount > 0) {
+            const vb = document.createElement("button"); vb.type = "button"; vb.className = "mini-btn"; vb.textContent = "Inspect";
+            vb.onclick = () => { filterRev = rev.revision; drawChanges(); listEl.scrollIntoView({ behavior: "smooth", block: "center" }); };
+            btns.appendChild(vb);
+          }
+          if (i > 0) {
+            const rb = document.createElement("button"); rb.type = "button"; rb.className = "btn-butter"; rb.textContent = "Restore";
+            rb.style.padding = "5px 11px";
+            rb.onclick = async () => {
+              if (!confirm(`Restore portfolio to Rev #${rev.revision}?`)) return;
+              const rr = await fetch("/api/db/restore", {
+                method: "POST",
+                headers: authHeaders({ "Content-Type": "application/json" }),
+                body: JSON.stringify({ revisionId: rev.id }),
+              });
+              if (rr.ok) {
+                const rj = await rr.json();
+                state = rj.data; pushPreview(); notifyViewers();
+                setStatus(`Saved to DB · Rev #${rj.revision} ✓`, "");
+                renderInspector(); toast(`Restored Rev #${rev.revision}!`);
+              }
+            };
+            btns.appendChild(rb);
+          }
+          card.append(meta, btns);
+          body.appendChild(card);
+        });
+      } else if (activeView === "share") {
+        const origin = location.origin;
+        const sc = document.createElement("div"); sc.className = "card strong";
+        [
+          ["Copy Viewer Link (read-only)", origin + "/portfolio.html"],
+          ["Copy Owner Link", origin + "/portfolio.html?owner=1"],
+          ["Copy Full-Page Studio Link", origin + "/studio.html"],
+        ].forEach(([lbl, url]) => {
+          const b = document.createElement("button"); b.type = "button"; b.className = "btn-butter"; b.style.justifyContent = "space-between";
+          b.innerHTML = `<span>${lbl}</span><span style="font-size:10px;opacity:0.75;">Copy</span>`;
+          b.onclick = () => { navigator.clipboard?.writeText(url); toast("Copied: " + url); };
+          sc.appendChild(b);
+        });
+        body.appendChild(sc);
+
+        const pc = document.createElement("div"); pc.className = "card";
+        pc.innerHTML = `<strong style="font-size:12.5px;">Change Passcode</strong>`;
+        const pIn = document.createElement("input"); pIn.type = "password"; pIn.placeholder = "New passcode (4+ chars)";
+        pIn.style.cssText = "width:100%;padding:8px 10px;border-radius:10px;border:1px solid #d4d4d8;";
+        const pBtn = document.createElement("button"); pBtn.type = "button"; pBtn.className = "btn-primary"; pBtn.textContent = "Update Passcode";
+        pBtn.onclick = async () => {
+          const v = pIn.value.trim(); if (v.length < 4) return alert("Min 4 characters");
+          const r = await fetch("/api/passcode", { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ passcode: v }) });
+          if (r.ok) { pIn.value = ""; toast("Passcode updated!"); }
+        };
+        pc.append(pIn, pBtn); body.appendChild(pc);
+
+        const bc = document.createElement("div"); bc.className = "card";
+        bc.innerHTML = `<strong style="font-size:12.5px;">Backup &amp; Reset</strong>`;
+        const row = document.createElement("div"); row.className = "chip-row";
+        const exp = document.createElement("button"); exp.type = "button"; exp.className = "mini-btn"; exp.textContent = "Export JSON";
+        exp.onclick = () => { const bl = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }); const u = URL.createObjectURL(bl); const a = document.createElement("a"); a.href = u; a.download = "portfolio-data.json"; a.click(); URL.revokeObjectURL(u); };
+        const rst = document.createElement("button"); rst.type = "button"; rst.className = "btn-del"; rst.textContent = "Reset Defaults";
+        rst.onclick = async () => { if (!confirm("Reset portfolio on server?")) return; const r = await fetch("/api/reset", { method: "POST", headers: authHeaders() }); if (r.ok) { state = await r.json(); delete state._meta; pushPreview(); notifyViewers(); renderInspector(); toast("Reset complete"); } };
+        row.append(exp, rst); bc.appendChild(row); body.appendChild(bc);
+      }
+    }
+
+    (async function boot() {
+      if (token) {
+        try {
+          const sr = await fetch("/api/session", { headers: authHeaders(), cache: "no-store" });
+          const sj = await sr.json();
+          if (sj.authenticated) {
+            state = await (await fetch("/api/portfolio?t=" + Date.now(), { cache: "no-store" })).json();
+            showStudio(); return;
+          }
+        } catch {}
+        token = ""; sessionStorage.removeItem(TOKEN_KEY);
+      }
+      showGate();
+    })();
+  </script>
+</body>
+</html>

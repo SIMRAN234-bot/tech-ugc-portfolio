@@ -1,12 +1,13 @@
 """
-Exports the latest saved portfolio from ./data/portfolio.db into a clean,
-read-only static site inside ./public/ ready for Netlify Free deployment.
+Exports the latest saved portfolio from ./data/portfolio.db into ./public/
+configured for **Netlify Functions + GitHub Auto-Commit**.
 
 - Copies referenced IMAGES (<= 20 MB each) from ./uploads/ into ./public/images/
   and rewrites their URLs to ./images/<filename>.
-- Skips huge local video files (warns clearly so you can paste Cloudinary /
-  Cloudflare R2 / YouTube / Vimeo URLs inside Studio).
-- NEVER includes passwords, hashes, sessions, database files, or admin UI.
+- Ships BOTH public/index.html (live portfolio with backend-protected Owner Login)
+  AND public/studio.html (Full-Page Visual Studio accessible online with passcode).
+- Writes public/data.json (auto-committed directly to GitHub on every online Save).
+- NEVER includes passwords, hashes, tokens, database files, or server.py.
 
 Run with: python publish.py
 """
@@ -25,6 +26,7 @@ DATA_DIR = ROOT_DIR / "data"
 UPLOADS_DIR = ROOT_DIR / "uploads"
 DB_FILE = DATA_DIR / "portfolio.db"
 PORTFOLIO_SRC = ROOT_DIR / "portfolio.html"
+STUDIO_SRC = ROOT_DIR / "studio.html"
 PUBLIC_DIR = ROOT_DIR / "public"
 PUBLIC_IMAGES_DIR = PUBLIC_DIR / "images"
 
@@ -75,49 +77,40 @@ def build_public() -> None:
     print("Reading latest saved portfolio from data/portfolio.db ...")
     data = load_portfolio_from_db()
 
-    # Clean public/ safely before rebuilding
     if PUBLIC_DIR.exists():
         shutil.rmtree(PUBLIC_DIR)
     PUBLIC_DIR.mkdir(parents=True, exist_ok=True)
 
     copied_images: set[str] = set()
     skipped_videos: list[str] = []
-    static_data = rewrite_media_urls(data, copied_images, skipped_videos)
+    cloud_data = rewrite_media_urls(data, copied_images, skipped_videos)
 
-    # Save data.json cleanly (zero secrets)
-    data_json_str = json.dumps(static_data, ensure_ascii=False, indent=2)
-    (PUBLIC_DIR / "data.json").write_text(data_json_str, encoding="utf-8")
-
-    # Build read-only public/index.html with baked static data BEFORE main script runs!
-    html = PORTFOLIO_SRC.read_text(encoding="utf-8")
-    # Safe inline JSON embedding (prevents </script> injection)
-    safe_inline_json = json.dumps(static_data, ensure_ascii=False).replace("</", "<\\/")
-    boot_flag = (
-        f"<script>\n"
-        f"  window.__STATIC_PUBLISH__ = true;\n"
-        f"  window.__PORTFOLIO_DATA__ = {safe_inline_json};\n"
-        f"</script>\n"
+    # Write public/data.json (auto-committed by Netlify Functions on every Save!)
+    (PUBLIC_DIR / "data.json").write_text(
+        json.dumps(cloud_data, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    marker = "</head>"
-    if marker not in html:
-        raise SystemExit("Could not find </head> in portfolio.html")
-    static_html = html.replace(marker, boot_flag + marker, 1)
-    # Remove any direct link to local /studio.html inside static output
-    static_html = static_html.replace('href="/studio.html"', 'href="#"')
-    (PUBLIC_DIR / "index.html").write_text(static_html, encoding="utf-8")
 
-    print(f"Built ./public/index.html and ./public/data.json")
+    # Build public/index.html in Cloud Mode (always loads fresh ./data.json + Netlify Function login)
+    html = PORTFOLIO_SRC.read_text(encoding="utf-8")
+    cloud_flag = "<script>\n  window.__CLOUD_MODE__ = true;\n</script>\n"
+    cloud_html = html.replace("</head>", cloud_flag + "</head>", 1)
+    # Keep studio link relative so it works cleanly on Netlify
+    cloud_html = cloud_html.replace('href="/studio.html"', 'href="./studio.html"')
+    (PUBLIC_DIR / "index.html").write_text(cloud_html, encoding="utf-8")
+
+    # Ship public/studio.html for online editing from phone or any laptop
+    studio_html = STUDIO_SRC.read_text(encoding="utf-8")
+    studio_html = studio_html.replace('src="/portfolio.html?preview=1"', 'src="./index.html?preview=1"')
+    studio_html = studio_html.replace('href="/portfolio.html"', 'href="./index.html"')
+    (PUBLIC_DIR / "studio.html").write_text(studio_html, encoding="utf-8")
+
+    print("Built ./public/index.html, ./public/studio.html, and ./public/data.json")
     print(f"Copied {len(copied_images)} image(s) into ./public/images/")
     if skipped_videos:
-        print("\n[ACTION NEEDED] Local video files were NOT copied (too large for GitHub/Netlify Git):")
+        print("\n[NOTE] Large local .mp4 videos were NOT copied (GitHub blocks >100 MB):")
         for v in skipped_videos:
             print(f"  - {v}")
-        print(
-            "  Host those videos for free on Cloudinary (https://cloudinary.com) or Cloudflare R2,\n"
-            "  paste their https:// video URLs inside Studio -> Reels & Sphere, save, and re-run publish.py."
-        )
-    else:
-        print("All media ready for Netlify!")
+        print("  Upload them to Cloudinary Free (https://cloudinary.com) and paste their https:// URLs in Studio.")
 
 
 if __name__ == "__main__":

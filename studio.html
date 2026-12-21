@@ -333,7 +333,8 @@
           }
           if (!res.ok) throw new Error();
           const out = await res.json();
-          if (out && out.revision) setStatus(`Saved to DB · Rev #${out.revision} ✓`, "");
+          if (out && out.mode === "github") setStatus(`Saved to GitHub (${out.revision}) ✓ · live ~20s`, "");
+          else if (out && out.revision) setStatus(`Saved to DB · Rev #${out.revision} ✓`, "");
           else setStatus("Saved to DB ✓", "");
           notifyViewers();
         } while (savePending && token);
@@ -987,6 +988,15 @@
         }
       } else if (activeView === "database") {
         const res = await fetch("/api/db/status", { headers: authHeaders(), cache: "no-store" });
+        if (!res.ok) {
+          const cloudCard = document.createElement("div"); cloudCard.className = "card strong";
+          cloudCard.innerHTML = `<strong style="font-size:13px;color:var(--cherry);">Cloud Database Mode (GitHub Auto-Commit)</strong>
+            <div style="font-size:12px;color:var(--muted);line-height:1.55;">Every time you click Save, your portfolio is automatically committed to <code>public/data.json</code> in your GitHub repository — and Netlify redeploys it live in ~15–20 seconds!</div>
+            <div style="font-size:12px;color:var(--muted);">View every single past change and restore older versions anytime in your <strong>GitHub Commit History</strong>.</div>
+            <a href="https://github.com/SIMRAN234-bot/tech-ugc-portfolio/commits/main" target="_blank" rel="noreferrer" class="btn-primary" style="justify-content:center;">↗ Open GitHub Commit History</a>`;
+          body.appendChild(cloudCard);
+          return;
+        }
         const db = await res.json();
         const info = document.createElement("div"); info.className = "card strong";
         const kb = Math.max(1, Math.round((db.dbSizeBytes || 0) / 1024));
